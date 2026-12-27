@@ -32,12 +32,36 @@ public class StoreClosingLauncher(
     {
         var target = Prepare(game);
         if (!inner.Launch(game)) return false;
-        if (target is not { } store) return true;
+        if (target is { } store) Watch(store.Folder, store.Program);
+        return true;
+    }
 
+    /// <summary>Watches again a game that was already running when Ludus opened, because it was closed in the middle.</summary>
+    public void Resume(IEnumerable<Game> games)
+    {
+        try
+        {
+            if (!settings.Get().CloseStoreWindow) return;
+
+            foreach (var game in games)
+            {
+                if (TargetOf(game) is not { } store || !processes.IsRunning(store.Folder)) continue;
+                Watch(store.Folder, store.Program);
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Ludus must open anyway.
+            logError(ex);
+        }
+    }
+
+    private void Watch(string folder, string program)
+    {
         var watch = new StoreWindowWatch(clock.GetUtcNow());
         Volatile.Write(ref _watch, watch);
-        poll(() => Step(watch, store.Folder, store.Program));
-        return true;
+        poll(() => Step(watch, folder, program));
     }
 
     /// <returns>What to watch, or null when nothing has to be closed.</returns>
@@ -45,11 +69,11 @@ public class StoreClosingLauncher(
     {
         try
         {
-            if (ProgramOf(game) is not { } program || FolderOf(game) is not { } folder || !settings.Get().CloseStoreWindow) return null;
+            if (TargetOf(game) is not { } target || !settings.Get().CloseStoreWindow) return null;
 
             // A window that shows up while another game is being watched is not one that the user keeps open.
-            var isKeptOpen = Volatile.Read(ref _watch) is null && windows.IsOpen(program);
-            return isKeptOpen ? null : (folder, program);
+            var isKeptOpen = Volatile.Read(ref _watch) is null && windows.IsOpen(target.Program);
+            return isKeptOpen ? null : target;
         }
         catch (Exception ex)
         {
@@ -77,6 +101,10 @@ public class StoreClosingLauncher(
             if (!goesOn) Interlocked.CompareExchange(ref _watch, null, watch);
         }
     }
+
+    /// <returns>Null for a game whose store leaves no window, or whose folder is not known.</returns>
+    private (string Folder, string Program)? TargetOf(Game game) =>
+        ProgramOf(game) is { } program && FolderOf(game) is { } folder ? (folder, program) : null;
 
     private string? ProgramOf(Game game) =>
         platforms.Get(game.PlatformId) is { } platform ? storePrograms.GetValueOrDefault(platform.Code) : null;

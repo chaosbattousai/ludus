@@ -195,6 +195,7 @@ public partial class App : Application
         };
         controller.Start();
         drawer.Start();
+        launcher.Resume(games.List());
     }
 
     private static string? SteamPath() =>

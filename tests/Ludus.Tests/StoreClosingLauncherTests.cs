@@ -219,6 +219,48 @@ public class StoreClosingLauncherTests
         Assert.Single(_closed);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_game_that_was_running_when_Ludus_opened_is_watched_too(bool isWindowBehind)
+    {
+        _running = F1;
+        _isOpen = isWindowBehind;
+        _launcher.Resume([Make.SteamGame(1, "Alpha"), Ea(), Ea("F1 25")]);
+        Assert.Equal(0, _launches);
+        PlayAndQuit(F1);
+        _isOpen = true;
+        Step(1);
+        Assert.Single(_closed);
+    }
+
+    [Fact]
+    public void Nothing_is_watched_when_Ludus_opens_and_no_game_is_running()
+    {
+        _isOpen = true;
+        _launcher.Resume([Ea(), Ea("F1 25")]);
+        Assert.Null(_step);
+        Assert.Equal([Fc, F1], _asked);
+    }
+
+    [Fact]
+    public void Nothing_is_resumed_when_the_setting_is_off()
+    {
+        _settings.Save(FakeSettings.Seed with { CloseStoreWindow = false });
+        _running = Fc;
+        _launcher.Resume([Ea()]);
+        Assert.Null(_step);
+    }
+
+    [Fact]
+    public void Ludus_opens_even_when_it_cannot_look_for_a_running_game()
+    {
+        _fails = true;
+        _launcher.Resume([Ea()]);
+        Assert.Single(_errors);
+        Assert.Null(_step);
+    }
+
     private void KeepOpenAndPlayAgain()
     {
         _closed.Clear();
