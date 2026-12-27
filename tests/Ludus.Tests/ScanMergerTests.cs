@@ -59,6 +59,16 @@ public class ScanMergerTests
     }
 
     [Fact]
+    public void The_hours_are_the_ones_of_the_store_and_stay_when_it_says_nothing()
+    {
+        Game[] current = [Make.SteamGame(1, "A") with { PlaySeconds = 100 }, Make.SteamGame(2, "B") with { PlaySeconds = 100 }];
+        var (added, updated) = Merge(current,
+            Library(J, Found(1, "A") with { PlaySeconds = 60 }, Found(2, "B"), Found(3, "C") with { PlaySeconds = 120 }, Found(4, "D")), Library(X));
+        Assert.Equal((1L, 60L), (Assert.Single(updated).Id, updated[0].PlaySeconds));
+        Assert.Equal([120L, 0L], added.Select(g => g.PlaySeconds));
+    }
+
+    [Fact]
     public void A_name_edited_by_the_user_survives_and_others_follow_the_store()
     {
         Game[] current = [Make.SteamGame(1, "Mine") with { IsNameCustom = true }, Make.SteamGame(2, "Before")];

@@ -26,7 +26,7 @@ public static class ScanMerger
             .Select(f => new Game(0, platformId, f.FolderId, f.Game.ExternalId, f.Game.Name, false, f.Game.LaunchTarget!, null, null,
                 false, null, f.Game.LastPlayed, true, false, IsNsfw(f.Library, f.Game), IsNsfw(f.Library, f.Game), true, false, f.Game.ProgramSearchedAt)
             {
-                FolderName = f.Game.FolderName
+                FolderName = f.Game.FolderName, PlaySeconds = f.Game.PlaySeconds ?? 0
             })
             .ToList();
         var updated = known
@@ -57,6 +57,7 @@ public static class ScanMerger
                     ProgramSearchedAt = match.Game.ProgramSearchedAt ?? game.ProgramSearchedAt,
                     LibraryFolderId = match.FolderId,
                     FolderName = match.Game.FolderName,
+                    PlaySeconds = match.Game.PlaySeconds ?? game.PlaySeconds,
                     LastPlayed = Newer(game.LastPlayed, match.Game.LastPlayed),
                     IsInstalled = true
                 };

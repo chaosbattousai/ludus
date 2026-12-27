@@ -88,6 +88,18 @@ public class GameFilterTests
     }
 
     [Fact]
+    public void By_hours_the_most_played_goes_first_after_the_favorites()
+    {
+        Game[] games =
+        [
+            SeenGame(1, "Zeta"), SeenGame(2, "Little") with { PlaySeconds = 60 }, SeenGame(3, "alpha"),
+            SeenGame(4, "Much") with { PlaySeconds = 90_000 }, SeenGame(5, "Liked") with { IsFavorite = true }
+        ];
+        Assert.Equal(["Liked", "Much", "Little", "alpha", "Zeta"],
+            GameFilter.ForDrawer(games, Platforms, Folders, "", false, GameOrder.PlayTime).Select(g => g.Name));
+    }
+
+    [Fact]
     public void Only_favorites_follows_the_other_rules_too()
     {
         Game[] games =

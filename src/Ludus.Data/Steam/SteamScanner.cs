@@ -16,12 +16,13 @@ public class SteamScanner(Func<string?> steamPath) : IGameScanner
         if (steamPath() is not { Length: > 0 } steam) return new ScanOutput(null, []);
 
         var detected = DetectedFolders(steam);
+        var played = SteamPlayTimes.Read(steam);
         var disabled = known.Where(f => !f.IsEnabled).Select(f => f.Path).ToList();
         var libraries = (detected ?? [])
             .Concat(known.Where(f => f is { IsEnabled: true, IsDetected: false }).Select(f => FolderPath.Normalize(f.Path)))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(path => !disabled.Any(d => FolderPath.AreSame(d, path)))
-            .Select(ReadLibrary)
+            .Select(path => ReadLibrary(path, played))
             .ToList();
         return new ScanOutput(detected, libraries);
     }
@@ -29,7 +30,7 @@ public class SteamScanner(Func<string?> steamPath) : IGameScanner
     /// <returns>Null when the list cannot be trusted: missing, cut short or without a single library.</returns>
     private static List<string>? DetectedFolders(string steam)
     {
-        if (ReadText(Path.Combine(steam, "steamapps", "libraryfolders.vdf")) is not { } text || !VdfReader.IsComplete(text))
+        if (SteamFile.ReadText(Path.Combine(steam, "steamapps", "libraryfolders.vdf")) is not { } text || !VdfReader.IsComplete(text))
         {
             return null;
         }
@@ -41,13 +42,14 @@ public class SteamScanner(Func<string?> steamPath) : IGameScanner
         return paths.Count > 0 ? paths : null;
     }
 
-    private static ScannedLibrary ReadLibrary(string path)
+    private static ScannedLibrary ReadLibrary(string path, IReadOnlyDictionary<string, long>? played)
     {
         try
         {
             var games = Directory.GetFiles(Path.Combine(path, "steamapps"), "appmanifest_*.acf")
                 .Select(ReadManifest)
                 .OfType<ScannedGame>()
+                .Select(g => played is not null && played.TryGetValue(g.ExternalId, out var seconds) ? g with { PlaySeconds = seconds } : g)
                 .ToList();
             return new ScannedLibrary(path, true, games);
         }
@@ -64,7 +66,7 @@ public class SteamScanner(Func<string?> steamPath) : IGameScanner
         string text;
         try
         {
-            text = ReadShared(file);
+            text = SteamFile.ReadShared(file);
         }
         catch (FileNotFoundException)
         {
@@ -89,24 +91,4 @@ public class SteamScanner(Func<string?> steamPath) : IGameScanner
         uint.TryParse(seconds, out var value) && value > 0
             ? DateTimeOffset.FromUnixTimeSeconds(value).LocalDateTime
             : null;
-
-    /// <summary>Steam may be writing the file, and then the usual way of opening it is refused.</summary>
-    private static string ReadShared(string file)
-    {
-        using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
-
-    private static string? ReadText(string file)
-    {
-        try
-        {
-            return ReadShared(file);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return null;
-        }
-    }
 }

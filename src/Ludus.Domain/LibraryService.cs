@@ -100,7 +100,7 @@ public class LibraryService(
     private bool SyncGames(long platformId, ScanOutput scan)
     {
         var known = games.List();
-        var targets = known.ToDictionary(g => g.Id, g => g.LaunchTarget);
+        var before = known.ToDictionary(g => g.Id);
         var (added, updated) = ScanMerger.Merge(known, folders.List(), scan, platformId);
         foreach (var game in added) games.Add(game);
 
@@ -114,8 +114,10 @@ public class LibraryService(
                 FolderName = scanned.FolderName,
                 Name = current.IsNameCustom ? current.Name : scanned.Name,
                 // Only what this scan found out: the user may have emptied the program to have it searched again.
-                LaunchTarget = current.IsTargetCustom || scanned.LaunchTarget == targets[scanned.Id] ? current.LaunchTarget : scanned.LaunchTarget,
+                LaunchTarget = current.IsTargetCustom || scanned.LaunchTarget == before[scanned.Id].LaunchTarget ? current.LaunchTarget : scanned.LaunchTarget,
                 ProgramSearchedAt = scanned.ProgramSearchedAt,
+                // The time counted since this scan began stays, unless the store says another one.
+                PlaySeconds = scanned.PlaySeconds == before[scanned.Id].PlaySeconds ? current.PlaySeconds : scanned.PlaySeconds,
                 LastPlayed = current.LastPlayed > scanned.LastPlayed ? current.LastPlayed : scanned.LastPlayed ?? current.LastPlayed,
                 IsInstalled = scanned.IsInstalled
             });

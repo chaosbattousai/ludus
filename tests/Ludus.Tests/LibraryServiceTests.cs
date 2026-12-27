@@ -273,6 +273,23 @@ public class LibraryServiceTests
     }
 
     [Fact]
+    public void Time_counted_while_merging_is_kept_and_the_one_of_the_store_replaces_it()
+    {
+        var before = Make.SteamGame(10, "Ten") with { PlaySeconds = 100 };
+        _games = new FakeGames(before);
+        Folders(Make.Folder(1, @"C:\Steam"));
+        _scanner.Output = Output([@"C:\Steam"], Library(@"C:\Steam", Scanned("10", "New name")));
+        _scanner.DuringScan = () => _games.AfterList = () => _games.Update(before with { PlaySeconds = 160 });
+        Refresh();
+        Assert.Equal(("New name", 160L), (_games.Get(10)!.Name, _games.Get(10)!.PlaySeconds));
+
+        _scanner.DuringScan = null;
+        _scanner.Output = Output([@"C:\Steam"], Library(@"C:\Steam", Scanned("10", "New name") with { PlaySeconds = 7200 }));
+        Assert.True(Refresh());
+        Assert.Equal(7200, _games.Get(10)!.PlaySeconds);
+    }
+
+    [Fact]
     public void A_game_deleted_while_merging_is_not_brought_back()
     {
         _games = new FakeGames(Make.SteamGame(10, "Ten"));

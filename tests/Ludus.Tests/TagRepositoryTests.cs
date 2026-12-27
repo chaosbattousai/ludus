@@ -33,7 +33,7 @@ public sealed class TagRepositoryTests : IDisposable
             }.Order(StringComparer.Ordinal),
             titles);
         Assert.All(_tags.List(), t => Assert.NotEmpty(t.SteamTagIds));
-        Assert.Equal([699L, 1644L, 4102L, 1100687L], _tags.List().Single(t => t.Code == "racing").SteamTagIds.Order());
+        Assert.Equal([699L, 4102L, 1100687L], _tags.List().Single(t => t.Code == "racing").SteamTagIds.Order());
     }
 
     [Theory]

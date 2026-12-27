@@ -27,7 +27,12 @@ public static class GameFilter
             .Where(g => tags is null || tags.Matches(g.Id))
             .Where(g => Matches(g.Name, text))
             .OrderByDescending(g => g.IsFavorite);
-        return (order == GameOrder.Name ? listed : listed.ThenByDescending(g => g.LastPlayed))
+        return (order switch
+            {
+                GameOrder.Name => listed,
+                GameOrder.PlayTime => listed.ThenByDescending(g => g.PlaySeconds),
+                _ => listed.ThenByDescending(g => g.LastPlayed)
+            })
             .ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }

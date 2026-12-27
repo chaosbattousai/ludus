@@ -41,13 +41,16 @@ public record Game(
     public string? FolderName { get; init; }
 
     public bool IsFavorite { get; init; }
+
+    /// <summary>What Steam says of its games, and what Ludus counts of the rest.</summary>
+    public long PlaySeconds { get; init; }
 }
 
 /// <summary>One group of the bar: cpu, gpu, ram or fps.</summary>
 public record Meter(long Id, string Code, bool IsEnabled, int Position);
 
 /// <summary>How the drawer orders its games. Favorites always go first.</summary>
-public enum GameOrder { LastPlayed, Name }
+public enum GameOrder { LastPlayed, Name, PlayTime }
 
 /// <param name="MarkAdult">Whether new games that Steam labels as adult only are marked NSFW.</param>
 /// <param name="CloseStoreWindow">Whether the window that a store opens when a game ends is closed.</param>
@@ -85,6 +88,9 @@ public record ScannedGame(string ExternalId, string Name, string? LaunchTarget, 
 {
     /// <inheritdoc cref="Game.FolderName"/>
     public string? FolderName { get; init; }
+
+    /// <summary>Null when the store does not say.</summary>
+    public long? PlaySeconds { get; init; }
 }
 
 /// <param name="WasRead">False when the folder could not be read, for example because its drive is missing.</param>

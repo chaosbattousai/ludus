@@ -25,7 +25,7 @@ public sealed class RepositoryTests : IDisposable
     private long Steam => _platforms.List().Single(p => p.Code == "steam").Id;
 
     private Game Full(long folderId) => new(0, Steam, folderId, "10", "Pokémon d'Or — 日本", true, "steam://rungameid/10", "-a \"b\"", "10.jpg",
-        true, new DateTime(2026, 1, 2, 3, 4, 5).AddTicks(67), new DateTime(2026, 2, 3, 4, 5, 6), true, true, true, true, true, true, new DateTime(2026, 3, 4, 5, 6, 7)) { FolderName = "Pokemon d'Or" };
+        true, new DateTime(2026, 1, 2, 3, 4, 5).AddTicks(67), new DateTime(2026, 2, 3, 4, 5, 6), true, true, true, true, true, true, new DateTime(2026, 3, 4, 5, 6, 7)) { FolderName = "Pokemon d'Or", IsFavorite = true, PlaySeconds = 4_000_000_000 };
 
     private Game Bare(string name = "Bare") => new(0, Steam, null, null, name, false, "a.exe", null, null,
         false, null, null, false, false, false, false, false, false, null);
@@ -167,11 +167,15 @@ public sealed class RepositoryTests : IDisposable
         Assert.Equal(FakeSettings.Seed, settings.GetDefaults());
     }
 
-    [Fact]
-    public void An_order_of_a_later_version_is_read_as_the_usual_one()
+    [Theory]
+    [InlineData(GameOrder.LastPlayed)]
+    [InlineData(GameOrder.Name)]
+    [InlineData(GameOrder.PlayTime)]
+    public void Every_order_is_kept(GameOrder order)
     {
-        _temp.Database.Execute("UPDATE settings SET game_order = 'play_time'");
-        Assert.Equal(GameOrder.LastPlayed, new SettingsRepository(_temp.Database).Get().Order);
+        var settings = new SettingsRepository(_temp.Database);
+        settings.Save(settings.Get() with { Order = order });
+        Assert.Equal(order, settings.Get().Order);
     }
 
     [Fact]
