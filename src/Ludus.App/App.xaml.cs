@@ -107,7 +107,7 @@ public partial class App : Application
         // It may come from another thread.
         SystemEvents.UserPreferenceChanged += (_, change) =>
         {
-            if (change.Category == UserPreferenceCategory.General) Dispatcher.BeginInvoke(() => Paint(settings.Get().Theme));
+            if (change.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color) Dispatcher.BeginInvoke(() => Paint(settings.Get().Theme));
         };
         var meters = new MeterRepository(database);
         var excluded = new ExcludedProgramRepository(database);

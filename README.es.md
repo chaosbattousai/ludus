@@ -65,7 +65,7 @@ Windows puede avisar que no conoce el programa, porque no está firmado. Elige *
 | Agregar una carpeta con juegos | **Ajustes**, **Carpetas**, **Agregar** |
 | Cambiar el monitor o las columnas | **Ajustes**, **General** |
 | Cambiar el idioma | **Ajustes**, **General**, **Idioma**, **Guardar**. Si no eliges, usa el de Windows |
-| Cambiar los colores | **Ajustes**, **General**, **Tema**: claro, oscuro o el de Windows |
+| Cambiar los colores | **Ajustes**, **General**, **Tema**, **Guardar**. Si no eliges, usa el de Windows |
 | Hacer que inicie con Windows | **Ajustes**, **General**, **Iniciar con Windows**, **Guardar** |
 
 Los juegos nuevos y los borrados se detectan al iniciar la barra y cada vez que abres el cajón.
