@@ -1,0 +1,31 @@
+using System.ComponentModel;
+using System.Windows.Media;
+using Ludus.App.Controllers;
+using Ludus.Domain;
+
+namespace Ludus.App.Views;
+
+/// <summary>What the drawer draws for one game; the cover arrives later.</summary>
+public sealed class GameTile(DrawerItem item, double height) : INotifyPropertyChanged
+{
+    private ImageSource? _cover;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public Game Game => item.Game;
+    public string Name => item.Game.Name;
+    public string PlatformCode => item.PlatformCode;
+    public string? CoverPath => item.CoverPath;
+    public string MarkText => item.Game.IsNsfw ? "Quitar NSFW" : "Marcar NSFW";
+    public double Height => height;
+
+    public ImageSource? Cover
+    {
+        get => _cover;
+        set
+        {
+            _cover = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Cover)));
+        }
+    }
+}

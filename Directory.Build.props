@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Product>Ludus</Product>
+    <Description>Less browsing. More playing.</Description>
+    <Version>0.1.0-alpha.1</Version>
+    <Authors>chaosbattousai</Authors>
+    <Copyright>Copyright (c) 2026 chaosbattousai</Copyright>
+  </PropertyGroup>
+</Project>

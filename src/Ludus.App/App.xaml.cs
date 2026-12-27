@@ -1,0 +1,188 @@
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Threading;
+using Ludus.App.Controllers;
+using Ludus.App.Interop;
+using Ludus.App.Views;
+using Ludus.App.Views.Settings;
+using Ludus.Data;
+using Ludus.Data.Ea;
+using Ludus.Data.Folders;
+using Ludus.Data.Sensors;
+using Ludus.Data.Steam;
+using Ludus.Data.Ubisoft;
+using Ludus.Data.Web;
+using Ludus.Data.Xbox;
+using Ludus.Domain;
+using Microsoft.Win32;
+
+namespace Ludus.App;
+
+/// <summary>Builds the app and keeps a single copy of it running.</summary>
+public partial class App : Application
+{
+    private const string Caption = "Juegos";
+
+    private static readonly string DataFolder =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ludus");
+
+    private readonly ErrorLog _log = new(Path.Combine(DataFolder, "app.log"));
+    private Mutex? _single;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        if (e.Args.Contains(PinReset.Option))
+        {
+            ResetPin();
+            return;
+        }
+
+        _single = new Mutex(false, @"Local\Ludus", out var isFirst);
+        if (!isFirst)
+        {
+            Shutdown();
+            return;
+        }
+
+        DispatcherUnhandledException += OnDispatcherError;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception ex) _log.Write(ex);
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) => _log.Write(args.Exception);
+
+        try
+        {
+            Compose();
+        }
+        catch (Exception ex)
+        {
+            _log.Write(ex);
+            MessageBox.Show("No se pudo iniciar.", Caption, MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+
+    private void ResetPin()
+    {
+        try
+        {
+            PinReset.Run(OpenDatabase());
+            MessageBox.Show("PIN eliminado.", Caption);
+        }
+        catch (Exception ex)
+        {
+            _log.Write(ex);
+            MessageBox.Show("No se pudo eliminar el PIN.", Caption, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+
+        Shutdown();
+    }
+
+    private static Database OpenDatabase() => new(Path.Combine(DataFolder, "drawer.db"));
+
+    private void Compose()
+    {
+        var database = OpenDatabase();
+        database.Migrate();
+        var platforms = new PlatformRepository(database);
+        var folders = new LibraryFolderRepository(database);
+        var games = new GameRepository(database);
+        var settings = new SettingsRepository(database);
+        var meters = new MeterRepository(database);
+        var excluded = new ExcludedProgramRepository(database);
+
+        var rtss = new RtssReader();
+        var fps = new FpsMeter(
+            rtss.Read,
+            Native.FrontProcess,
+            () => GameFolders.For(games.List(), folders.List(), platforms.List()),
+            () => (uint)Environment.TickCount);
+        var reader = new SensorMeterReader(
+            new SystemUsageSensor(), new HwinfoCpuSensor(HwinfoCpuSensor.DefaultKey, TimeProvider.System), new AmdGpuSensor(), fps);
+
+        var bar = new BarWindow();
+        var controller = new BarController(bar, reader, settings, meters, _log.Write);
+
+        var covers = new CoverFiles(Path.Combine(DataFolder, "covers"), SteamPath);
+        var links = new ImageLinkClient(new HttpClient(), CoverImage.ToPng);
+        var sync = new LibrarySync(
+            new LibraryService(
+                [
+                    new SteamScanner(SteamPath), new XboxScanner(XboxScanner.LocalDrives), new EaScanner(EaPrograms.InstallFolders),
+                    new UbisoftScanner(UbisoftPrograms.Installs), new FolderScanner(excluded, TimeProvider.System)
+                ],
+                platforms, folders, games, settings),
+            new CoverService(games, platforms, new SteamStoreClient(new HttpClient()), covers, settings, TimeProvider.System));
+        var pins = new PinRepository(database);
+        var launcher = new StoreClosingLauncher(
+            new ShellGameLauncher(), settings, folders, platforms, new GameProcesses(), new StoreWindows(),
+            new Dictionary<string, string> { [Platforms.Ea] = EaPrograms.WindowProgram, [Platforms.Ubisoft] = UbisoftPrograms.WindowProgram },
+            TimeProvider.System, step => _ = Poller.Run(TimeSpan.FromMilliseconds(500), step, _log.Write), _log.Write);
+        var drawer = new DrawerController(
+            new DrawerWindow(), () => bar.Area, games, platforms, folders, settings,
+            new NsfwLock(pins, settings, TimeProvider.System), sync, launcher,
+            covers.PathOf, TimeProvider.System, action => Dispatcher.BeginInvoke(action), _log.Write);
+        bar.GamesRequested += drawer.Toggle;
+
+        SettingsWindow? open = null;
+        drawer.LibraryChanged += () => open?.ReloadLibrary();
+        drawer.EditRequested += game =>
+        {
+            // A NSFW game reaches this form only from the open list, so its mark may be removed; no other one may.
+            var editor = new GamesController(games, platforms, covers, links, () => game.IsNsfw, sync, _log.Write);
+            editor.Changed += () => open?.ReloadLibrary();
+            new GameForm(editor, editor.Edit(game), game, closesWhenLeft: game.IsNsfw)
+            {
+                WindowStartupLocation = WindowStartupLocation.CenterScreen, ShowInTaskbar = !game.IsNsfw
+            }.Show();
+        };
+
+        var startup = new StartupRegistration(Environment.ProcessPath!);
+        startup.Apply(settings.Get().StartWithWindows);
+        bar.SettingsRequested += () =>
+        {
+            if (open is not null)
+            {
+                open.Activate();
+                return;
+            }
+
+            // Its own lock: opening the list in the drawer does not open it here.
+            var nsfwLock = new NsfwLock(pins, settings, TimeProvider.System);
+            var meterSettings = new MetersController(meters);
+            var general = new GeneralController(settings, nsfwLock, startup);
+            meterSettings.Changed += controller.ApplySettings;
+            general.Changed += controller.ApplySettings;
+            open = new SettingsWindow(
+                new GamesController(games, platforms, covers, links, () => nsfwLock.IsOpen, sync, _log.Write),
+                new FoldersController(folders, platforms, sync, _log.Write),
+                new ExclusionsController(excluded, sync, _log.Write),
+                new PlatformsController(platforms, games, sync, _log.Write),
+                meterSettings, general, new PinController(nsfwLock));
+            open.Closed += (_, _) => open = null;
+            open.Show();
+        };
+
+        bar.ExitRequested += bar.Close;
+        // However it is closed, no process must stay behind without a window.
+        bar.Closed += (_, _) =>
+        {
+            controller.Stop();
+            Shutdown();
+        };
+        controller.Start();
+        drawer.Start();
+    }
+
+    private static string? SteamPath() =>
+        Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string;
+
+    /// <summary>The bar must outlive an error in one click.</summary>
+    private void OnDispatcherError(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        _log.Write(e.Exception);
+        e.Handled = true;
+    }
+}

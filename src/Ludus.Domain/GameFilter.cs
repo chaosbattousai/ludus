@@ -1,0 +1,38 @@
+using System.Globalization;
+
+namespace Ludus.Domain;
+
+/// <summary>Decides which games each screen lists.</summary>
+public static class GameFilter
+{
+    /// <summary>NSFW games and the rest are never listed together.</summary>
+    public static IReadOnlyList<Game> ForDrawer(
+        IEnumerable<Game> games,
+        IReadOnlyList<Platform> platforms,
+        IReadOnlyList<LibraryFolder> folders,
+        string query,
+        bool showNsfw)
+    {
+        var text = query.Trim();
+        var enabledPlatforms = platforms.Where(p => p.IsEnabled).Select(p => p.Id).ToHashSet();
+        var disabledFolders = folders.Where(f => !f.IsEnabled).Select(f => f.Id).ToHashSet();
+        return games
+            .Where(g => g.IsInstalled && !g.IsHidden && g.IsNsfw == showNsfw && !IsMarkPending(g))
+            .Where(g => enabledPlatforms.Contains(g.PlatformId))
+            .Where(g => g.LibraryFolderId is not { } folder || !disabledFolders.Contains(folder))
+            .Where(g => Matches(g.Name, text))
+            .OrderByDescending(g => g.LastPlayed)
+            .ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>Every game, by name. While locked, those that are NSFW, or may be, are left out so that no screen names them.</summary>
+    public static IReadOnlyList<Game> ForSettings(IEnumerable<Game> games, bool isUnlocked) =>
+        games.Where(g => isUnlocked || !(g.IsNsfw || IsMarkPending(g))).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    /// <summary>A new game of a store waits for the answer, or it could show an adult title for a moment.</summary>
+    private static bool IsMarkPending(Game game) => game is { IsDetected: true, IsNsfwDecided: false, StoreAttemptedAt: null };
+
+    private static bool Matches(string name, string text) =>
+        CultureInfo.InvariantCulture.CompareInfo.IndexOf(name, text, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
+}

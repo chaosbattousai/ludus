@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ludus.App/Ludus.App.csproj" />
+    <Project Path="src/Ludus.Data/Ludus.Data.csproj" />
+    <Project Path="src/Ludus.Domain/Ludus.Domain.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ludus.Tests/Ludus.Tests.csproj" />
+  </Folder>
+</Solution>
