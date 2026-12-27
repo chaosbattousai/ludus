@@ -23,7 +23,7 @@ public sealed class LanguageFilesTests : IDisposable
     [Fact]
     public void The_program_has_Spanish_and_English()
     {
-        Assert.Equal([("en", "English"), ("es", "Español")], List().Select(l => (l.Code, l.Name)));
+        Assert.Subset(List().Select(l => (l.Code, l.Name)).ToHashSet(), new HashSet<(string, string)> { ("en", "English"), ("es", "Español") });
         Assert.Empty(_errors);
     }
 
@@ -61,8 +61,8 @@ public sealed class LanguageFilesTests : IDisposable
     [Fact]
     public void A_file_of_the_user_is_one_more_language()
     {
-        Write("pt-BR.json", """{ "language.name": "Português", "common.save": "Salvar" }""");
-        var added = List().Single(l => l.Code == "pt-BR");
+        Write("xx-YY.json", """{ "language.name": "Português", "common.save": "Salvar" }""");
+        var added = List().Single(l => l.Code == "xx-YY");
         Assert.Equal(("Português", "Salvar"), (added.Name, added.Texts["common.save"]));
     }
 
@@ -77,8 +77,8 @@ public sealed class LanguageFilesTests : IDisposable
     [Fact]
     public void A_language_without_name_is_called_by_its_code()
     {
-        Write("fr.json", "{}");
-        Assert.Equal("fr", List().Single(l => l.Code == "fr").Name);
+        Write("xx.json", "{}");
+        Assert.Equal("xx", List().Single(l => l.Code == "xx").Name);
     }
 
     [Theory]
@@ -89,8 +89,9 @@ public sealed class LanguageFilesTests : IDisposable
     [InlineData("")]
     public void A_broken_file_is_logged_and_the_rest_still_work(string text)
     {
-        Write("fr.json", text);
-        Assert.Equal(["en", "es"], List().Select(l => l.Code));
+        var before = List().Select(l => l.Code).ToList();
+        Write("xx.json", text);
+        Assert.Equal(before, List().Select(l => l.Code));
         Assert.Single(_errors);
     }
 

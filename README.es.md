@@ -21,6 +21,7 @@ Una barra delgada para tu segundo monitor, con un cajón donde están todos tus 
 - Muestra en la barra el **uso de CPU, GPU y RAM, las temperaturas y los FPS**.
 - Cierra la ventana que EA y Ubisoft Connect ponen en pantalla al terminar un juego.
 - Guarda los juegos para adultos detrás de un PIN.
+- Está en **español e inglés**, y puedes [agregar tu idioma](TRANSLATING.md) (guía en inglés).
 - Ocupa espacio real en el monitor, como la barra de tareas: las ventanas maximizadas no la tapan.
 
 No tiene cuentas, anuncios ni telemetría, y nunca pide permisos de administrador.
@@ -63,6 +64,7 @@ Windows puede avisar que no conoce el programa, porque no está firmado. Elige *
 | Abrir los ajustes o salir | Clic derecho en la barra: **Ajustes**, **Cerrar** |
 | Agregar una carpeta con juegos | **Ajustes**, **Carpetas**, **Agregar** |
 | Cambiar el monitor o las columnas | **Ajustes**, **General** |
+| Cambiar el idioma | **Ajustes**, **General**, **Idioma**, **Guardar**. Si no eliges, usa el de Windows |
 | Hacer que inicie con Windows | **Ajustes**, **General**, **Iniciar con Windows**, **Guardar** |
 
 Los juegos nuevos y los borrados se detectan al iniciar la barra y cada vez que abres el cajón.
@@ -181,7 +183,6 @@ El PIN evita miradas curiosas, no a alguien decidido: los juegos siguen visibles
 
 ## Límites conocidos
 
-- La interfaz solo está en español.
 - No hay datos de GPU para NVIDIA ni Intel, ni temperatura del CPU para Intel.
 - Epic, GOG y Battle.net no se detectan. Sus juegos se pueden agregar como carpeta o uno por uno.
 - Al terminar un juego de EA o de Ubisoft, puede cerrarse una vez la ventana de la tienda que tú abras en los 30 segundos siguientes. Se apaga en **Ajustes**, **General**, **Cerrar la tienda al salir**.
@@ -202,6 +203,8 @@ dotnet publish src/Ludus.App -c Release --self-contained -p:PublishSingleFile=tr
 | `src/Ludus.Data` | SQLite, el buscador de cada tienda, los sensores y la búsqueda en Steam |
 | `src/Ludus.App` | Las ventanas WPF y sus controladores |
 | `tests/Ludus.Tests` | Pruebas con xUnit |
+
+Para traducir Ludus, mira [TRANSLATING.md](TRANSLATING.md) (en inglés).
 
 Para agregar otra tienda, implementa `IGameScanner` en `Ludus.Data`, agrega su plataforma en una migración nueva y registra el buscador en `App.xaml.cs`.
 

@@ -8,7 +8,7 @@
   <PropertyGroup>
     <Product>Ludus</Product>
     <Description>Less browsing. More playing.</Description>
-    <Version>0.1.0-alpha.1</Version>
+    <Version>0.1.0-alpha.2</Version>
     <Authors>chaosbattousai</Authors>
     <Copyright>Copyright (c) 2026 chaosbattousai</Copyright>
   </PropertyGroup>

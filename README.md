@@ -10,7 +10,7 @@ A slim bar for your second monitor, with a drawer that holds every game you have
 
 <img src="docs/images/drawer.png" alt="The drawer, with the covers of the installed games in three columns" width="540">
 
-> **Alpha.** Made for one computer and now shared. It works there every day, but it has not been tried on many others. The interface is only in Spanish for now.
+> **Alpha.** Made for one computer and now shared. It works there every day, but it has not been tried on many others.
 
 ## What it does
 
@@ -21,6 +21,7 @@ A slim bar for your second monitor, with a drawer that holds every game you have
 - Shows **CPU, GPU and RAM usage, temperatures and FPS** on the bar.
 - Closes the window that EA and Ubisoft Connect put on your screen when a game ends.
 - Keeps adult games out of sight behind a PIN.
+- Speaks **English and Spanish**, and you can [add your language](TRANSLATING.md).
 - Takes real space on the monitor, like the taskbar: maximized windows do not cover it.
 
 It has no account, no ads and no telemetry, and it never asks for administrator rights.
@@ -32,7 +33,7 @@ Only Windows is required. The rest is for the part you want to use.
 | For | You need |
 | --- | --- |
 | Ludus itself | 64-bit Windows. Tested on Windows 11. .NET does not have to be installed |
-| The bar | Any monitor. With two, it goes to the secondary one, and you can change it in **Ajustes**, **General** |
+| The bar | Any monitor. With two, it goes to the secondary one, and you can change it in **Settings**, **General** |
 | Games of a store | That store installed, with your account signed in: Ludus asks it to start the game |
 | Games without a store | A folder that follows [these rules](#folders-and-names) |
 | Covers | Internet, only the first time for each game |
@@ -47,7 +48,7 @@ HWiNFO and RivaTuner are free programs of other authors. Ludus does not include,
 
 1. Download the zip from [Releases](../../releases) and extract it wherever you want to keep it.
 2. Open `Ludus.exe`. The games of your stores show up by themselves.
-3. If you have games without a store, add their folder: right-click the bar, **Ajustes**, **Carpetas**, **Agregar**.
+3. If you have games without a store, add their folder: right-click the bar, **Settings**, **Folders**, **Add**.
 4. To have the bar every time you turn on the computer, make it [start with Windows](#start-with-windows).
 5. For temperatures and FPS, set up [HWiNFO and RivaTuner](#meters).
 
@@ -55,31 +56,30 @@ Windows may warn that it does not know the program, because it is not signed. Ch
 
 ## Use
 
-The interface is in Spanish, so here is what each thing says.
-
 | To | Do this |
 | --- | --- |
 | Open or close the drawer | Click the gamepad. Escape and a click outside close it too |
 | Start a game | Click its cover |
-| Hide, mark as NSFW or edit a game | Right-click its cover: **Ocultar**, **Marcar NSFW**, **Editar** |
-| Open the settings or exit | Right-click the bar: **Ajustes**, **Cerrar** |
-| Add a folder with games | **Ajustes**, **Carpetas**, **Agregar** |
-| Change the monitor or the columns | **Ajustes**, **General** |
-| Make it start with Windows | **Ajustes**, **General**, **Iniciar con Windows**, **Guardar** |
+| Hide, mark as NSFW or edit a game | Right-click its cover: **Hide**, **Mark as NSFW**, **Edit** |
+| Open the settings or exit | Right-click the bar: **Settings**, **Exit** |
+| Add a folder with games | **Settings**, **Folders**, **Add** |
+| Change the monitor or the columns | **Settings**, **General** |
+| Change the language | **Settings**, **General**, **Language**, **Save**. Without a choice, it uses the one of Windows |
+| Make it start with Windows | **Settings**, **General**, **Start with Windows**, **Save** |
 
 New and deleted games are noticed when the bar starts and each time the drawer opens.
 
-**It opens the wrong program?** Right-click the cover, **Editar**, and choose another one in **Programa o dirección**. Leave it empty to go back to the automatic one. If it keeps choosing an installer or a tool, add part of its name in **Exclusiones**.
+**It opens the wrong program?** Right-click the cover, **Edit**, and choose another one in **Program or address**. Leave it empty to go back to the automatic one. If it keeps choosing an installer or a tool, add part of its name in **Exclusions**.
 
-**A store installed a game in one of your own folders?** The folder stays yours and the game is listed with the others in it. If a store detected the folder first, add it by hand in **Carpetas**.
+**A store installed a game in one of your own folders?** The folder stays yours and the game is listed with the others in it. If a store detected the folder first, add it by hand in **Folders**.
 
 ### Start with Windows
 
 It is off until you turn it on:
 
 1. Put `Ludus.exe` in the folder where it will stay, and open it from there.
-2. Right-click the bar, **Ajustes**, **General**.
-3. Check **Iniciar con Windows** and press **Guardar**.
+2. Right-click the bar, **Settings**, **General**.
+3. Check **Start with Windows** and press **Save**.
 
 If you move the program later, open it once from its new folder. If it still does not start, look for Ludus in the **Startup apps** of the Windows Task Manager: it may be disabled there.
 
@@ -105,7 +105,7 @@ The stores create those files. Two things to keep in mind:
 
 ### Your own folders
 
-For games without a store. Make one folder for all of them, with **one subfolder for each game**, and add the big one in **Ajustes**, **Carpetas**, **Agregar**.
+For games without a store. Make one folder for all of them, with **one subfolder for each game**, and add the big one in **Settings**, **Folders**, **Add**.
 
 ```
 D:\Games                     <- add this one
@@ -134,13 +134,13 @@ D:\Games                     <- add this one
 - Moving a game to another of your folders keeps its settings. Renaming its subfolder makes it a new game.
 - Hidden folders are skipped.
 
-**You cannot rename the folder?** Right-click the cover, **Editar**, and change **Nombre**, or choose the cover yourself: a JPG or PNG image, or a link to one. Vertical covers of 600 × 900 fit exactly.
+**You cannot rename the folder?** Right-click the cover, **Edit**, and change **Name**, or choose the cover yourself: a JPG or PNG image, or a link to one. Vertical covers of 600 × 900 fit exactly.
 
-**A single game, or one of Epic, GOG or Battle.net?** Add it in **Ajustes**, **Juegos**, **Agregar**, with its program or with the address that opens it.
+**A single game, or one of Epic, GOG or Battle.net?** Add it in **Settings**, **Games**, **Add**, with its program or with the address that opens it.
 
 ## Meters
 
-What is not available is not shown, and each meter can be turned off or moved in **Ajustes**, **Indicadores**.
+What is not available is not shown, and each meter can be turned off or moved in **Settings**, **Meters**.
 
 ### CPU temperature, with HWiNFO
 
@@ -169,7 +169,7 @@ The FPS are shown only while you play a game that is in the drawer. Open RivaTun
 | CPU temperature | HWiNFO is open, reporting is on, and the sensor is `CPU (Tctl/Tdie)` |
 | FPS | RivaTuner was open before the game, and the game is in the drawer |
 | GPU | The card is AMD and its driver is installed |
-| All the meters | They are turned on in **Ajustes**, **Indicadores** |
+| All the meters | They are turned on in **Settings**, **Meters** |
 
 ## Your data
 
@@ -179,14 +179,13 @@ Ludus connects to the internet for two things: it sends the names of your games 
 
 The PIN stops curious eyes, not a determined person: the games are still visible in their stores and folders. If you forget it, `Ludus.exe --reset-pin` removes it, and the marked games stay hidden until you create a new one.
 
-**To uninstall:** turn off **Iniciar con Windows** in **Ajustes**, **General**, close the bar, and delete the program and `%LOCALAPPDATA%\Ludus`.
+**To uninstall:** turn off **Start with Windows** in **Settings**, **General**, close the bar, and delete the program and `%LOCALAPPDATA%\Ludus`.
 
 ## Known limits
 
-- Spanish interface only.
 - No GPU data for NVIDIA or Intel, and no CPU temperature for Intel.
 - Epic, GOG and Battle.net are not detected. Their games can be added as a folder or one by one.
-- When an EA or Ubisoft game ends, a window that you opened yourself in the next 30 seconds may be closed once. This can be turned off in **Ajustes**, **General**, **Cerrar la tienda al salir**.
+- When an EA or Ubisoft game ends, a window that you opened yourself in the next 30 seconds may be closed once. This can be turned off in **Settings**, **General**, **Close the store on exit**.
 - If a Steam library is created in one of your own folders, the folder becomes part of Steam and your other games in it leave the drawer.
 
 ## Build
@@ -204,6 +203,8 @@ dotnet publish src/Ludus.App -c Release --self-contained -p:PublishSingleFile=tr
 | `src/Ludus.Data` | SQLite, the scanner of each store, the sensors and the search in Steam |
 | `src/Ludus.App` | The WPF windows and their controllers |
 | `tests/Ludus.Tests` | xUnit tests |
+
+To translate Ludus, see [TRANSLATING.md](TRANSLATING.md).
 
 To support another store, implement `IGameScanner` in `Ludus.Data`, add its platform in a new migration, and register the scanner in `App.xaml.cs`.
 
