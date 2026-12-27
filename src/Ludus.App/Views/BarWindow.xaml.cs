@@ -28,6 +28,7 @@ public partial class BarWindow : Window, IBarView
 
     public event Action? GamesRequested;
     public event Action? SettingsRequested;
+    public event Action? AboutRequested;
     public event Action? ExitRequested;
 
     private IntPtr Handle => new WindowInteropHelper(this).Handle;
@@ -120,6 +121,8 @@ public partial class BarWindow : Window, IBarView
     private void OnGames(object sender, RoutedEventArgs e) => GamesRequested?.Invoke();
 
     private void OnSettings(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke();
+
+    private void OnAbout(object sender, RoutedEventArgs e) => AboutRequested?.Invoke();
 
     private void OnExit(object sender, RoutedEventArgs e) => ExitRequested?.Invoke();
 }

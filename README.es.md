@@ -61,7 +61,7 @@ Windows puede avisar que no conoce el programa, porque no está firmado. Elige *
 | Abrir o cerrar el cajón | Clic en el control. También lo cierran Escape y un clic fuera |
 | Iniciar un juego | Clic en su portada |
 | Ocultar, marcar como NSFW o editar un juego | Clic derecho en su portada |
-| Abrir los ajustes o salir | Clic derecho en la barra: **Ajustes**, **Cerrar** |
+| Abrir los ajustes, ver la versión o salir | Clic derecho en la barra: **Ajustes**, **Acerca de**, **Cerrar** |
 | Agregar una carpeta con juegos | **Ajustes**, **Carpetas**, **Agregar** |
 | Cambiar el monitor o las columnas | **Ajustes**, **General** |
 | Cambiar el idioma | **Ajustes**, **General**, **Idioma**, **Guardar**. Si no eliges, usa el de Windows |

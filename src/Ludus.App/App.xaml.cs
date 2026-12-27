@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.Http;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
 using Ludus.App.Controllers;
@@ -186,6 +187,20 @@ public partial class App : Application
             open.Show();
         };
 
+        AboutWindow? about = null;
+        bar.AboutRequested += () =>
+        {
+            if (about is not null)
+            {
+                about.Activate();
+                return;
+            }
+
+            about = NewAbout();
+            about.Closed += (_, _) => about = null;
+            about.Show();
+        };
+
         bar.ExitRequested += bar.Close;
         // However it is closed, no process must stay behind without a window.
         bar.Closed += (_, _) =>
@@ -196,6 +211,17 @@ public partial class App : Application
         controller.Start();
         drawer.Start();
         launcher.Resume(games.List());
+    }
+
+    private static AboutWindow NewAbout()
+    {
+        var program = typeof(App).Assembly;
+        return new AboutWindow(
+            AboutInfo.Of(
+                program.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion,
+                Environment.Version.ToString(), Environment.OSVersion.Version.ToString(3)),
+            program.GetCustomAttribute<AssemblyDescriptionAttribute>()!.Description,
+            program.GetCustomAttribute<AssemblyCompanyAttribute>()!.Company);
     }
 
     private static string? SteamPath() =>

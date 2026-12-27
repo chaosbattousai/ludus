@@ -7,6 +7,7 @@ public interface IBarView
 {
     event Action? GamesRequested;
     event Action? SettingsRequested;
+    event Action? AboutRequested;
     event Action? ExitRequested;
 
     /// <summary>Where the bar is, in physical pixels.</summary>

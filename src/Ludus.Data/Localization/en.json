@@ -1,5 +1,12 @@
 {
   "language.name": "English",
+  "about.close": "Close",
+  "about.copy": "Copy",
+  "about.license": "MIT license",
+  "about.made_by": "Made in Ecuador by {0}, with Claude",
+  "about.third_parties": "Third parties",
+  "about.title": "About",
+  "about.version": "Version",
   "app.games": "Games",
   "app.pin_not_removed": "Could not remove the PIN.",
   "app.pin_removed": "PIN removed.",

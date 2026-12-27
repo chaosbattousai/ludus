@@ -142,6 +142,7 @@ public class BarControllerTests
     {
         public event Action? GamesRequested { add { } remove { } }
         public event Action? SettingsRequested { add { } remove { } }
+        public event Action? AboutRequested { add { } remove { } }
         public event Action? ExitRequested { add { } remove { } }
         public PixelRect Area => default;
         public List<IReadOnlyList<(string, string)>> Shown { get; } = [];

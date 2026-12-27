@@ -61,7 +61,7 @@ Windows may warn that it does not know the program, because it is not signed. Ch
 | Open or close the drawer | Click the gamepad. Escape and a click outside close it too |
 | Start a game | Click its cover |
 | Hide, mark as NSFW or edit a game | Right-click its cover: **Hide**, **Mark as NSFW**, **Edit** |
-| Open the settings or exit | Right-click the bar: **Settings**, **Exit** |
+| Open the settings, see the version or exit | Right-click the bar: **Settings**, **About**, **Exit** |
 | Add a folder with games | **Settings**, **Folders**, **Add** |
 | Change the monitor or the columns | **Settings**, **General** |
 | Change the language | **Settings**, **General**, **Language**, **Save**. Without a choice, it uses the one of Windows |
