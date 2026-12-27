@@ -10,7 +10,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="ContextMenu">
           <Border Background="{DynamicResource Ludus.Menu}" BorderBrush="{DynamicResource Ludus.Border}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="140">
-            <ItemsPresenter/>
+            <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto" Focusable="False"><ItemsPresenter/></ScrollViewer>
           </Border>
         </ControlTemplate>
       </Setter.Value>
@@ -21,9 +21,25 @@
       <Setter.Value>
         <ControlTemplate TargetType="MenuItem">
           <Border x:Name="Face" Background="Transparent" CornerRadius="4" Padding="12,7">
-            <ContentPresenter ContentSource="Header" RecognizesAccessKey="False"/>
+            <DockPanel>
+              <TextBlock x:Name="Check" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Width="20"
+                         VerticalAlignment="Center" Visibility="Collapsed"/>
+              <TextBlock x:Name="Arrow" DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9"
+                         VerticalAlignment="Center" Margin="20,0,0,0" Visibility="Collapsed"/>
+              <ContentPresenter ContentSource="Header" RecognizesAccessKey="False"/>
+              <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="4" VerticalOffset="-5" AllowsTransparency="True" Focusable="False"
+                     IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
+                <Border Background="{DynamicResource Ludus.Menu}" BorderBrush="{DynamicResource Ludus.Border}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="140">
+                  <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto" Focusable="False"><ItemsPresenter/></ScrollViewer>
+                </Border>
+              </Popup>
+            </DockPanel>
           </Border>
           <ControlTemplate.Triggers>
+            <Trigger Property="HasItems" Value="True"><Setter TargetName="Arrow" Property="Visibility" Value="Visible"/></Trigger>
+            <!-- Hidden and not collapsed, so that every name starts at the same place. -->
+            <Trigger Property="IsCheckable" Value="True"><Setter TargetName="Check" Property="Visibility" Value="Hidden"/></Trigger>
+            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Check" Property="Visibility" Value="Visible"/></Trigger>
             <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource Ludus.Hover}"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>

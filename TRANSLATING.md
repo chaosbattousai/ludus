@@ -14,7 +14,7 @@ Each language is one JSON file with all the texts. You do not need to know how t
 
 4. In `language.name`, write the name of the language in that language: `Français`.
 5. In `language.steam`, write the name that Steam uses for the language, such as `french` or `brazilian`. The list is in <https://partner.steamgames.com/doc/store/localization/languages>.
-5. Save it as UTF-8.
+6. Save it as UTF-8.
 
 ## Try it
 

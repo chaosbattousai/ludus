@@ -13,7 +13,8 @@ public static class GameFilter
         string query,
         bool showNsfw,
         GameOrder order = GameOrder.LastPlayed,
-        bool onlyFavorites = false)
+        bool onlyFavorites = false,
+        TagFilter? tags = null)
     {
         var text = query.Trim();
         var enabledPlatforms = platforms.Where(p => p.IsEnabled).Select(p => p.Id).ToHashSet();
@@ -23,6 +24,7 @@ public static class GameFilter
             .Where(g => enabledPlatforms.Contains(g.PlatformId))
             .Where(g => g.LibraryFolderId is not { } folder || !disabledFolders.Contains(folder))
             .Where(g => g.IsFavorite || !onlyFavorites)
+            .Where(g => tags is null || tags.Matches(g.Id))
             .Where(g => Matches(g.Name, text))
             .OrderByDescending(g => g.IsFavorite);
         return (order == GameOrder.Name ? listed : listed.ThenByDescending(g => g.LastPlayed))

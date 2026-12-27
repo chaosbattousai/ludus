@@ -75,8 +75,8 @@ public class TagServiceTests
         _store.Ids["Two Folder"] = "200";
         _source.Tags["100"] = [19];
         _source.Tags["200"] = [21];
-        await Fill(Make.ManualGame(1, "One"), Make.ManualGame(2, "2") with { FolderName = "Two Folder" }, Make.ManualGame(3, "Unknown"));
-        Assert.Equal(["One", "2", "Two Folder", "Unknown"], _store.Searched);
+        await Fill(Make.ManualGame(3, "Unknown"), Make.ManualGame(1, "One"), Make.ManualGame(2, "2") with { FolderName = "Two Folder" });
+        Assert.Equal(["Unknown", "One", "2", "Two Folder"], _store.Searched);
         Assert.Equal([19L], Of(1)!);
         Assert.Equal([21L], Of(2)!);
         Assert.Empty(Of(3)!);
@@ -154,6 +154,58 @@ public class TagServiceTests
         Assert.False(await Fill(games));
         Assert.Equal([19L], Of(10)!);
         Assert.Equal([21L], Of(11)!);
+    }
+
+    [Fact]
+    public async Task A_failed_lookup_does_not_put_off_the_game_for_30_days()
+    {
+        _store.Ids["One"] = "100";
+        _source.Tags["100"] = [19];
+        _source.Tags["10"] = [19];
+        var games = new[] { Make.ManualGame(1, "One"), Make.SteamGame(10, "Two") };
+        await Fill(games);
+        _clock.Advance(TimeSpan.FromDays(31));
+        _store.Ids.Clear();
+        await Fill(games);
+        Assert.Equal([19L], Of(1)!);
+
+        _store.Ids["One"] = "100";
+        _source.Tags["100"] = [21];
+        _clock.Advance(TimeSpan.FromHours(24));
+        await Fill(games);
+        Assert.Equal([21L], Of(1)!);
+    }
+
+    [Fact]
+    public async Task A_game_that_Steam_does_not_know_makes_nothing_else_wait()
+    {
+        _store.Ids["New"] = "100";
+        _source.Tags["100"] = [19];
+        var games = new FakeGames(Make.ManualGame(1, "Unknown"));
+        var service = new TagService(games, new FakePlatforms(Make.Steam, Make.None), _tags, _store, _source, _clock);
+        await service.FillMissing("spanish", default);
+        games.Add(Make.ManualGame(0, "New"));
+        Assert.True(await service.FillMissing("spanish", default));
+    }
+
+    [Fact]
+    public async Task Names_that_did_not_come_are_asked_for_later_and_one_that_Steam_does_not_name_not_each_time()
+    {
+        _source.Tags["10"] = [19, 77];
+        var game = Make.SteamGame(10, "One");
+        await Fill(game);
+        await Fill(game);
+        Assert.Single(_source.Languages);
+        _clock.Advance(TimeSpan.FromHours(24));
+        _source.IsOffline = true;
+        await Fill(game);
+        await Fill(game);
+        Assert.Equal(2, _source.Languages.Count);
+        _source.IsOffline = false;
+        _source.Names = [new(19, "Acción"), new(77, "Nueva")];
+        _clock.Advance(TimeSpan.FromMinutes(10));
+        await Fill(game);
+        Assert.Equal(2, _tags.SteamTags("spanish").Count);
     }
 
     [Fact]

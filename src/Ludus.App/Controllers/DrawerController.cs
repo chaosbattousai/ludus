@@ -12,6 +12,7 @@ public class DrawerController
     private readonly IPlatformRepository _platforms;
     private readonly ILibraryFolderRepository _folders;
     private readonly ISettingsRepository _settings;
+    private readonly ITagRepository _tags;
     private readonly NsfwLock _lock;
     private readonly ILibrarySync _sync;
     private readonly IGameLauncher _launcher;
@@ -23,10 +24,13 @@ public class DrawerController
     private IReadOnlyList<Game> _known = [];
     private IReadOnlyList<Platform> _knownPlatforms = [];
     private IReadOnlyList<LibraryFolder> _knownFolders = [];
+    private IReadOnlyList<Tag> _knownTags = [];
+    private IReadOnlyDictionary<long, IReadOnlySet<long>> _tagsOf = new Dictionary<long, IReadOnlySet<long>>();
     private IReadOnlyList<DrawerItem> _shown = [];
     private int _shownTotal;
     private DrawerTools? _shownTools;
-    private bool _onlyFavorites;
+    private bool _onlyFavorites, _tagsChanged;
+    private readonly HashSet<long> _wantedTags = [];
     private long? _picked;
     private string? _newPin;
     private int _run;
@@ -34,10 +38,10 @@ public class DrawerController
     /// <param name="onUi">Runs an action in the thread of the views.</param>
     public DrawerController(
         IDrawerView drawer, Func<PixelRect> barArea, IGameRepository games, IPlatformRepository platforms,
-        ILibraryFolderRepository folders, ISettingsRepository settings, NsfwLock nsfwLock, ILibrarySync sync,
-        IGameLauncher launcher, Func<string, string> coverPath, TimeProvider clock, Action<Action> onUi, Action<Exception> logError)
+        ILibraryFolderRepository folders, ISettingsRepository settings, ITagRepository tags, NsfwLock nsfwLock,
+        ILibrarySync sync, IGameLauncher launcher, Func<string, string> coverPath, TimeProvider clock, Action<Action> onUi, Action<Exception> logError)
     {
-        (_drawer, _barArea, _games, _platforms, _folders, _settings) = (drawer, barArea, games, platforms, folders, settings);
+        (_drawer, _barArea, _games, _platforms, _folders, _settings, _tags) = (drawer, barArea, games, platforms, folders, settings, tags);
         (_lock, _sync, _launcher, _coverPath, _clock, _onUi, _logError) = (nsfwLock, sync, launcher, coverPath, clock, onUi, logError);
 
         drawer.QueryChanged += Draw;
@@ -54,11 +58,24 @@ public class DrawerController
         drawer.OrderRequested += Sort;
         drawer.RandomRequested += Pick;
         drawer.PickAccepted += LaunchPick;
-        drawer.FiltersCleared += () =>
+        drawer.FiltersCleared += ShowAll;
+        drawer.AllRequested += ShowAll;
+        drawer.TagFilterRequested += id =>
         {
-            _onlyFavorites = false;
+            if (!_wantedTags.Remove(id)) _wantedTags.Add(id);
             Draw();
         };
+        drawer.TagsRequested += ShowTagsOf;
+        drawer.TagDecided += (game, id, isOn) =>
+        {
+            _tags.Decide(new TagDecision(game.Id, id, isOn));
+            _tagsChanged = true;
+        };
+        drawer.TagsClosed += () =>
+        {
+            if (_tagsChanged) Refresh();
+        };
+        drawer.TagCreated += CreateTag;
         drawer.NsfwRequested += AskPin;
         drawer.NsfwDismissed += Lock;
         drawer.PinEntered += EnterPin;
@@ -131,12 +148,34 @@ public class DrawerController
         Draw(always: false);
     }
 
-    private void Load() => (_known, _knownPlatforms, _knownFolders) = (_games.List(), _platforms.List(), _folders.List());
+    private void Load()
+    {
+        (_known, _knownPlatforms, _knownFolders) = (_games.List(), _platforms.List(), _folders.List());
+        LoadTags();
+    }
 
-    private IReadOnlyList<Game> Filter(string query, bool onlyFavorites = false) =>
-        GameFilter.ForDrawer(_known, _knownPlatforms, _knownFolders, query, _lock.IsOpen, _settings.Get().Order, onlyFavorites);
+    private void LoadTags()
+    {
+        _tagsChanged = false;
+        _knownTags = _tags.List();
+        _tagsOf = TagRules.OfGames(_knownTags, _tags.SteamTagsOfGames(), _tags.Decisions(), _settings.Get().SteamTagLimit);
+    }
 
-    private DrawerTools Tools(IReadOnlyList<Game> all) => new(all.Any(g => g.IsFavorite), _onlyFavorites, _settings.Get().Order);
+    private bool Has(Game game, long tagId) => _tagsOf.TryGetValue(game.Id, out var own) && own.Contains(tagId);
+
+    private IReadOnlyList<Game> Filter(string query, bool onlyFavorites = false, TagFilter? tags = null) =>
+        GameFilter.ForDrawer(_known, _knownPlatforms, _knownFolders, query, _lock.IsOpen, _settings.Get().Order, onlyFavorites, tags);
+
+    /// <param name="all">The games that can be shown, so the tags that only the rest have are never offered.</param>
+    private DrawerTools Tools(IReadOnlyList<Game> all) => new(
+        all.Any(g => g.IsFavorite), _onlyFavorites, _settings.Get().Order,
+        _knownTags
+            .Select(t => (Tag: new DrawerTag(t.Id, t.Title, _wantedTags.Contains(t.Id)), Uses: all.Count(g => Has(g, t.Id))))
+            .Where(t => t.Uses > 0)
+            .OrderByDescending(t => t.Uses)
+            .ThenBy(t => t.Tag.Title, StringComparer.CurrentCultureIgnoreCase)
+            .Select(t => t.Tag)
+            .ToList());
 
     private DrawerItem ToItem(Game game) => new(
         game, _knownPlatforms.First(p => p.Id == game.PlatformId).Code, game.CoverFile is { } file ? _coverPath(file) : null);
@@ -150,14 +189,44 @@ public class DrawerController
         var all = Filter("");
         // It was hidden, marked or uninstalled while it was being offered.
         if (_picked is { } picked && all.All(g => g.Id != picked)) _drawer.ClosePick();
-        // Without favorites the filter has no button to take it off.
+        // Without games of its own a filter has no button to take it off.
         _onlyFavorites &= all.Any(g => g.IsFavorite);
+        _wantedTags.RemoveWhere(id => !all.Any(g => Has(g, id)));
         var tools = Tools(all);
-        var items = Filter(_drawer.Query, _onlyFavorites).Select(ToItem).ToList();
+        var items = Filter(_drawer.Query, _onlyFavorites, new TagFilter(_tagsOf, _wantedTags)).Select(ToItem).ToList();
         if (!always && all.Count == _shownTotal && tools == _shownTools && items.SequenceEqual(_shown)) return;
         (_shown, _shownTotal, _shownTools) = (items, all.Count, tools);
         _drawer.ShowTools(tools);
         _drawer.ShowGames(items, all.Count);
+    }
+
+    private void ShowAll()
+    {
+        _onlyFavorites = false;
+        _wantedTags.Clear();
+        Draw();
+    }
+
+    private void ShowTagsOf(Game game)
+    {
+        LoadTags();
+        _drawer.ShowTagsOf(game, [.. TagRules.Visible(_knownTags, _tagsOf, _known, _lock.IsOpen).Select(t => new DrawerTag(t.Id, t.Title, Has(game, t.Id)))]);
+    }
+
+    /// <summary>Creates a tag, or takes the one with that name, and puts it on the game.</summary>
+    private void CreateTag(Game game, string name)
+    {
+        var clean = name.Trim();
+        if (clean.Length == 0)
+        {
+            _drawer.ShowTagError(EditRules.NameMissing);
+            return;
+        }
+
+        var known = _tags.List().FirstOrDefault(t => string.Equals(t.Title, clean, StringComparison.CurrentCultureIgnoreCase));
+        _tags.Decide(new TagDecision(game.Id, known?.Id ?? _tags.Add(new Tag(0, null, clean, [])), true));
+        _drawer.CloseTagName();
+        Refresh();
     }
 
     private void Sort(GameOrder order)
@@ -175,7 +244,8 @@ public class DrawerController
         if (choices.Count == 0) return;
         var item = choices[Random.Shared.Next(choices.Count)];
         _picked = item.Game.Id;
-        _drawer.ShowPick(item, _shown.Count > 1);
+        var titles = _knownTags.Where(t => Has(item.Game, t.Id)).Select(t => t.Title).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+        _drawer.ShowPick(item, titles, _shown.Count > 1);
     }
 
     /// <summary>The offer may have been on the screen for a while, so it is checked again.</summary>
@@ -280,6 +350,7 @@ public class DrawerController
         _newPin = null;
         _shown = [];
         _onlyFavorites = false;
+        _wantedTags.Clear();
         _picked = null;
     }
 }

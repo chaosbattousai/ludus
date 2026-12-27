@@ -176,9 +176,14 @@
     </Style>
     </ResourceDictionary>
   </Window.Resources>
-  <Border x:Name="Panel" Background="{DynamicResource Ludus.Panel}" CornerRadius="0" BorderBrush="{DynamicResource Ludus.Border}" BorderThickness="1,0,1,1" Padding="9">
+  <Border x:Name="Panel" Background="{DynamicResource Ludus.Panel}" CornerRadius="0" BorderBrush="{DynamicResource Ludus.Border}" BorderThickness="1,0,1,1">
     <Border.RenderTransform><TranslateTransform x:Name="Slide"/></Border.RenderTransform>
-    <DockPanel>
+    <Grid>
+    <!-- The cover of the random game, so small that it is blurred when it fills the drawer. -->
+    <Border x:Name="Backdrop" Opacity="0.34" Visibility="Collapsed" IsHitTestVisible="False">
+      <Border.Background><ImageBrush x:Name="BackdropCover" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/></Border.Background>
+    </Border>
+    <DockPanel Margin="9">
     <DockPanel DockPanel.Dock="Top" Height="52" Margin="7,0,13,0">
       <ToggleButton x:Name="NsfwSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Center"
                     Margin="14,0,0,0" Click="OnNsfw" AutomationProperties.Name="NSFW"/>
@@ -190,6 +195,14 @@
                      HorizontalContentAlignment="Center" Background="{DynamicResource Ludus.Field}" Foreground="{DynamicResource Ludus.Text}" CaretBrush="{DynamicResource Ludus.Text}"
                      BorderThickness="2" BorderBrush="Transparent" PreviewTextInput="OnPinText" PreviewKeyDown="OnPinKey"
                      AutomationProperties.Name="PIN"/>
+      </StackPanel>
+      <StackPanel x:Name="TagPanel" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                  Margin="14,0,0,0" Visibility="Collapsed">
+        <TextBlock x:Name="TagError" Foreground="{DynamicResource Ludus.Error}" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <TextBlock Text="{views:Text drawer.new_tag}" Foreground="{DynamicResource Ludus.SecondaryText}" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <TextBox x:Name="TagBox" MaxLength="30" Width="170" Height="32" FontSize="14" VerticalContentAlignment="Center"
+                 Background="{DynamicResource Ludus.Field}" Foreground="{DynamicResource Ludus.Text}" CaretBrush="{DynamicResource Ludus.Text}"
+                 BorderThickness="2" BorderBrush="Transparent" PreviewKeyDown="OnTagKey" AutomationProperties.Name="{views:Text drawer.new_tag}"/>
       </StackPanel>
       <Button x:Name="OrderButton" DockPanel.Dock="Right" Style="{StaticResource Tool}" Margin="4,0,0,0" Click="OnOrderMenu"
               ToolTip="{views:Text drawer.order}" AutomationProperties.Name="{views:Text drawer.order}">
@@ -222,31 +235,45 @@
         </DockPanel>
       </Border>
     </DockPanel>
-    <StackPanel x:Name="FiltersRow" DockPanel.Dock="Top" Orientation="Horizontal" Height="40" Margin="7,0,13,0" Visibility="Collapsed">
+    <views:FilterRow x:Name="FiltersRow" DockPanel.Dock="Top" Height="40" Margin="7,0,13,0" Visibility="Collapsed" Arranged="OnFiltersArranged">
+      <ToggleButton x:Name="AllFilter" Style="{StaticResource Filter}" Click="OnAllFilter" AutomationProperties.Name="{views:Text drawer.all}">
+        <TextBlock Text="{views:Text drawer.all}" FontSize="12" VerticalAlignment="Center"/>
+      </ToggleButton>
       <ToggleButton x:Name="FavoritesFilter" Style="{StaticResource Filter}" Click="OnFavoritesFilter" AutomationProperties.Name="{views:Text drawer.favorites}">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="&#xE735;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0"/>
           <TextBlock Text="{views:Text drawer.favorites}" FontSize="12" VerticalAlignment="Center"/>
         </StackPanel>
       </ToggleButton>
-    </StackPanel>
-    <Grid>
-    <StackPanel x:Name="PickPanel" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
-      <Grid x:Name="PickFace">
-        <Border CornerRadius="8" Background="{DynamicResource Ludus.Tile}"/>
-        <Border CornerRadius="8"><Border.Background><ImageBrush x:Name="PickCover" Stretch="UniformToFill"/></Border.Background></Border>
-      </Grid>
-      <StackPanel VerticalAlignment="Center" Margin="24,0,0,0" Width="260">
-        <TextBlock x:Name="PickName" Foreground="{DynamicResource Ludus.Text}" FontSize="18" TextWrapping="Wrap" MaxHeight="75"/>
-        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+      <ToggleButton x:Name="MoreFilter" Style="{StaticResource Filter}" Click="OnMoreFilters" AutomationProperties.Name="{views:Text drawer.more}">
+        <ToggleButton.ContextMenu><ContextMenu/></ToggleButton.ContextMenu>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="{views:Text drawer.more}" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0"/>
+          <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9" VerticalAlignment="Center"/>
+        </StackPanel>
+      </ToggleButton>
+    </views:FilterRow>
+    <Grid x:Name="Body" SizeChanged="OnBodySize">
+    <Grid x:Name="PickPanel" Visibility="Collapsed" PreviewKeyDown="OnPickKey">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Grid x:Name="PickFace" HorizontalAlignment="Center">
+          <Border CornerRadius="12" Background="{DynamicResource Ludus.Tile}"/>
+          <Border CornerRadius="12"><Border.Background><ImageBrush x:Name="PickCover" Stretch="UniformToFill"/></Border.Background></Border>
+        </Grid>
+        <TextBlock x:Name="PickName" Foreground="{DynamicResource Ludus.Text}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center"
+                   TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="16,16,16,0"/>
+        <TextBlock x:Name="PickTags" Foreground="{DynamicResource Ludus.Text}" FontSize="14" HorizontalAlignment="Center"
+                   TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="16,6,16,0"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
           <Button x:Name="PlayButton" Style="{StaticResource PickButton}" Content="{views:Text drawer.play}" Click="OnPlayPick" Margin="0,0,8,0"/>
           <Button x:Name="AnotherButton" Style="{StaticResource PickButton}" Content="{views:Text drawer.another}" Click="OnRandom"/>
         </StackPanel>
       </StackPanel>
-      <Button Style="{StaticResource Tool}" VerticalAlignment="Top" Click="OnClosePick" ToolTip="{views:Text drawer.back}" AutomationProperties.Name="{views:Text drawer.back}">
+      <Button Style="{StaticResource Tool}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,13,0" Click="OnClosePick"
+              ToolTip="{views:Text drawer.back}" AutomationProperties.Name="{views:Text drawer.back}">
         <TextBlock Text="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"/>
       </Button>
-    </StackPanel>
+    </Grid>
     <StackPanel x:Name="Empty" HorizontalAlignment="Center" Margin="0,40,0,0" Visibility="Collapsed">
       <TextBlock Text="{views:Text drawer.empty}" Foreground="{DynamicResource Ludus.SecondaryText}" FontSize="14" HorizontalAlignment="Center"/>
       <Button x:Name="ClearButton" Style="{StaticResource PickButton}" Content="{views:Text drawer.clear_filters}" Click="OnClearFilters" Margin="0,16,0,0"/>
@@ -259,8 +286,11 @@
             <Button Style="{StaticResource GameTile}" Height="{Binding Height}" Click="OnGame"
                     AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Name}">
               <Button.ContextMenu>
-                <ContextMenu>
+                <ContextMenu Closed="OnTileMenuClosed">
                   <MenuItem Header="{Binding FavoriteText}" Click="OnFavorite"/>
+                  <MenuItem Header="{views:Text drawer.tags}" SubmenuOpened="OnTagsMenu">
+                    <MenuItem Header="{views:Text drawer.create_tag}" Click="OnNewTag"/>
+                  </MenuItem>
                   <MenuItem Header="{views:Text drawer.hide}" Click="OnHide"/>
                   <MenuItem Header="{Binding MarkText}" Click="OnMark"/>
                   <MenuItem Header="{views:Text common.edit}" Click="OnEdit"/>
@@ -273,5 +303,6 @@
     </ScrollViewer>
     </Grid>
     </DockPanel>
+    </Grid>
   </Border>
 </Window>

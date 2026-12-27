@@ -1,10 +1,12 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using Ludus.App.Controllers;
 using Ludus.App.Interop;
 using Ludus.Domain;
@@ -15,11 +17,19 @@ public partial class DrawerWindow : Window, IDrawerView
 {
     private const double CoverRatio = 215.0 / 460, TileMargin = 14, PanelEdge = 20, ScrollBarWidth = 6, HeaderHeight = 52, FiltersHeight = 40;
 
+    /// <summary>What goes below the cover of the random game: its name, its tags and the buttons, with their margins.</summary>
+    private const double PickTextHeight = 150;
+
+    /// <summary>So few pixels that the cover is blurred when it fills the drawer.</summary>
+    private const int BackdropPixels = 24;
+
     private readonly Dictionary<string, ImageSource?> _covers = [];
     private CancellationTokenSource _loading = new();
     private PixelRect _bar;
-    private int _screenBottom, _columns, _coverPixels;
-    private double _tileHeight, _scale;
+    private int _screenBottom, _columns, _coverPixels, _total;
+    private double _tileWidth, _tileHeight, _scale;
+    private MenuItem? _tagMenu;
+    private Game? _tagged;
     private Game? _pick;
     private int _framesToReveal;
     private TimeSpan _lastFrame;
@@ -37,6 +47,12 @@ public partial class DrawerWindow : Window, IDrawerView
     public event Action? RandomRequested;
     public event Action<Game>? PickAccepted;
     public event Action? FiltersCleared;
+    public event Action? AllRequested;
+    public event Action<long>? TagFilterRequested;
+    public event Action<Game>? TagsRequested;
+    public event Action<Game, long, bool>? TagDecided;
+    public event Action<Game, string>? TagCreated;
+    public event Action? TagsClosed;
     public event Action? QueryChanged;
     public event Action? NsfwRequested;
     public event Action? NsfwDismissed;
@@ -65,7 +81,7 @@ public partial class DrawerWindow : Window, IDrawerView
         _tileHeight = Math.Ceiling(tileWidth * CoverRatio * _scale) / _scale;
         _coverPixels = (int)Math.Ceiling(tileWidth * _scale);
         Tiles.Tag = columns;
-        (PickFace.Width, PickFace.Height) = (tileWidth, _tileHeight);
+        (_tileWidth, _total) = (tileWidth, total);
 
         var height = HeightFor(total);
         Slide.BeginAnimation(TranslateTransform.YProperty, null);
@@ -102,7 +118,8 @@ public partial class DrawerWindow : Window, IDrawerView
 
     public void ShowGames(IReadOnlyList<DrawerItem> games, int total)
     {
-        Resize(HeightFor(total));
+        _total = total;
+        Fit();
         var tiles = games.Select(g => new GameTile(g, _tileHeight)).ToList();
         foreach (var tile in tiles.Where(t => t.CoverPath is not null))
         {
@@ -118,20 +135,101 @@ public partial class DrawerWindow : Window, IDrawerView
 
     public void ShowTools(DrawerTools tools)
     {
-        FiltersRow.Visibility = tools.HasFavorites ? Visibility.Visible : Visibility.Collapsed;
+        FiltersRow.Visibility = tools.HasFavorites || tools.Tags.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        AllFilter.IsChecked = !tools.OnlyFavorites && !tools.Tags.Any(t => t.IsOn);
+        FavoritesFilter.Visibility = tools.HasFavorites ? Visibility.Visible : Visibility.Collapsed;
         FavoritesFilter.IsChecked = tools.OnlyFavorites;
+        ShowTagFilters(tools.Tags);
         OrderText.Text = tools.Order == GameOrder.Name ? Texts.Get("drawer.order_name") : Texts.Get("drawer.order_last_played");
     }
 
-    public void ShowPick(DrawerItem item, bool hasOthers)
+    private void ShowTagFilters(IReadOnlyList<DrawerTag> tags)
     {
-        var wasOpen = _pick is not null;
+        foreach (var old in TagFilters().ToList()) FiltersRow.Children.Remove(old);
+        foreach (var tag in tags)
+        {
+            var filter = new ToggleButton
+            {
+                Style = (Style)Resources["Filter"], IsChecked = tag.IsOn, Tag = tag,
+                Content = new TextBlock { Text = tag.Title, FontSize = 12, VerticalAlignment = VerticalAlignment.Center }
+            };
+            AutomationProperties.SetName(filter, tag.Title);
+            filter.Click += (_, _) => FilterBy(tag);
+            FiltersRow.Children.Insert(FiltersRow.Children.Count - 1, filter);
+        }
+
+        // The ones that fit may be the same, and then nothing else says that the active ones changed.
+        FiltersRow.InvalidateArrange();
+    }
+
+    private IEnumerable<ToggleButton> TagFilters() => FiltersRow.Children.OfType<ToggleButton>().Where(f => f.Tag is DrawerTag);
+
+    private IEnumerable<DrawerTag> TagsThatDoNotFit() => FiltersRow.Children.OfType<ToggleButton>().Skip(FiltersRow.Fitting).Select(f => f.Tag).OfType<DrawerTag>();
+
+    private void OnFiltersArranged() => MoreFilter.IsChecked = TagsThatDoNotFit().Any(t => t.IsOn);
+
+    private void FilterBy(DrawerTag tag)
+    {
+        ClosePick();
+        Scroller.ScrollToTop();
+        TagFilterRequested?.Invoke(tag.Id);
+    }
+
+    public void ShowTagsOf(Game game, IReadOnlyList<DrawerTag> tags)
+    {
+        if (_tagMenu is not { } menu) return;
+        // The first one creates a tag, and it also makes this a menu that opens.
+        while (menu.Items.Count > 1) menu.Items.RemoveAt(1);
+        foreach (var tag in tags)
+        {
+            var item = new MenuItem { Header = tag.Title, IsCheckable = true, IsChecked = tag.IsOn, StaysOpenOnClick = true };
+            item.Click += (_, _) => TagDecided?.Invoke(game, tag.Id, item.IsChecked);
+            menu.Items.Add(item);
+        }
+    }
+
+    public void ShowTagError(string message) => TagError.Text = message;
+
+    public void CloseTagName()
+    {
+        if (_tagged is null) return;
+        _tagged = null;
+        TagBox.Clear();
+        TagError.Text = "";
+        TagPanel.Visibility = Visibility.Collapsed;
+        SearchBox.Focus();
+    }
+
+    internal void AskTagName(Game game)
+    {
+        ClosePick();
+        ClosePin();
+        _tagged = game;
+        TagBox.Clear();
+        TagError.Text = "";
+        TagPanel.Visibility = Visibility.Visible;
+        // The menu that is closing gives the focus back after this.
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => TagBox.Focus());
+    }
+
+    private void ClosePin()
+    {
         PinPanel.Visibility = Visibility.Collapsed;
         PinBox.Clear();
+    }
+
+    public void ShowPick(DrawerItem item, IReadOnlyList<string> tags, bool hasOthers)
+    {
+        var wasOpen = _pick is not null;
+        CloseTagName();
+        ClosePin();
         AnotherButton.IsEnabled = hasOthers;
         _pick = item.Game;
         PickName.Text = item.Game.Name;
-        PickCover.ImageSource = null;
+        PickTags.Text = string.Join(" · ", tags);
+        PickTags.Visibility = tags.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ClearPickCover();
+        Fit();
         // Hidden and not collapsed: it keeps its place in the list.
         Scroller.Visibility = Visibility.Hidden;
         PickPanel.Visibility = Visibility.Visible;
@@ -142,18 +240,44 @@ public partial class DrawerWindow : Window, IDrawerView
 
     private async Task ShowPickCover(Game game, string path)
     {
-        if (!_covers.TryGetValue(path, out var cover)) cover = await Task.Run(() => CoverImage.Load(path, _coverPixels));
-        if (_pick == game) PickCover.ImageSource = cover;
+        // The ones of the list are half as wide.
+        var width = Math.Max(1, _coverPixels) * 2;
+        var (cover, backdrop) = await Task.Run(() => (CoverImage.Load(path, width), CoverImage.Load(path, BackdropPixels)));
+        if (_pick != game) return;
+        PickCover.ImageSource = cover;
+        BackdropCover.ImageSource = backdrop;
+        Backdrop.Visibility = backdrop is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void ClearPickCover()
+    {
+        PickCover.ImageSource = null;
+        BackdropCover.ImageSource = null;
+        Backdrop.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>Twice as wide as in the list, or what fits.</summary>
+    private void OnBodySize(object sender, SizeChangedEventArgs e)
+    {
+        var width = Math.Min(_tileWidth * 2, Math.Min(e.NewSize.Width - TileMargin, (e.NewSize.Height - PickTextHeight) / CoverRatio));
+        (PickFace.Width, PickFace.Height) = (Math.Max(0, width), Math.Max(0, width * CoverRatio));
+    }
+
+    private void OnPickKey(object sender, KeyEventArgs e)
+    {
+        // Held down, it would go from "another" to "play" when there are no others.
+        if (e is { Key: Key.Enter, IsRepeat: true }) e.Handled = true;
     }
 
     public void ClosePick()
     {
         if (_pick is null) return;
         _pick = null;
-        PickName.Text = "";
-        PickCover.ImageSource = null;
+        PickName.Text = PickTags.Text = "";
+        ClearPickCover();
         PickPanel.Visibility = Visibility.Collapsed;
         Scroller.Visibility = Visibility.Visible;
+        Fit();
         SearchBox.Focus();
     }
 
@@ -161,6 +285,7 @@ public partial class DrawerWindow : Window, IDrawerView
     {
         // Closing it later would take the focus away in the middle of the PIN.
         ClosePick();
+        CloseTagName();
         PinLabel.Text = prompt switch { PinPrompt.New => Texts.Get("pin.new"), PinPrompt.Repeat => Texts.Get("pin.repeat"), _ => "PIN" };
         PinError.Text = "";
         PinBox.Clear();
@@ -177,8 +302,8 @@ public partial class DrawerWindow : Window, IDrawerView
     public void ShowNsfwState(bool isOn)
     {
         ClosePick();
-        PinPanel.Visibility = Visibility.Collapsed;
-        PinBox.Clear();
+        CloseTagName();
+        ClosePin();
         NsfwSwitch.IsChecked = isOn;
         Scroller.ScrollToTop();
         SearchBox.Focus();
@@ -197,6 +322,8 @@ public partial class DrawerWindow : Window, IDrawerView
         _loading.Cancel();
         _covers.Clear();
         Tiles.ItemsSource = null;
+        ShowTagFilters([]);
+        _tagMenu = null;
         ShowBusy(false);
         ShowNsfwState(false);
         SearchBox.Clear();
@@ -216,6 +343,7 @@ public partial class DrawerWindow : Window, IDrawerView
         base.OnPreviewKeyDown(e);
         if (e.Key != Key.Escape) return;
         if (PinPanel.IsVisible) ShowNsfwState(false);
+        else if (_tagged is not null) CloseTagName();
         else if (_pick is not null) ClosePick();
         else Dismiss();
         e.Handled = true;
@@ -227,6 +355,21 @@ public partial class DrawerWindow : Window, IDrawerView
         var filters = FiltersRow.Visibility == Visibility.Visible ? FiltersHeight : 0;
         var rows = Math.Max(1, (total + _columns - 1) / _columns);
         return Math.Min(rows * (_tileHeight + TileMargin) + PanelEdge + HeaderHeight + filters, (_screenBottom - _bar.Bottom) / _scale);
+    }
+
+    /// <summary>The random game needs more than one row of games.</summary>
+    private void Fit()
+    {
+        if (!IsVisible) return;
+        var height = HeightFor(_total);
+        if (_pick is not null)
+        {
+            var filters = FiltersRow.Visibility == Visibility.Visible ? FiltersHeight : 0;
+            var needed = _tileHeight * 2 + PickTextHeight + PanelEdge + HeaderHeight + filters;
+            height = Math.Max(height, Math.Min(needed, (_screenBottom - _bar.Bottom) / _scale));
+        }
+
+        Resize(height);
     }
 
     private void Resize(double height) =>
@@ -301,6 +444,50 @@ public partial class DrawerWindow : Window, IDrawerView
         ClosePick();
         Scroller.ScrollToTop();
         FavoritesFilterRequested?.Invoke();
+    }
+
+    private void OnAllFilter(object sender, RoutedEventArgs e)
+    {
+        ClosePick();
+        Scroller.ScrollToTop();
+        AllRequested?.Invoke();
+    }
+
+    private void OnMoreFilters(object sender, RoutedEventArgs e)
+    {
+        // The click changed it, and it only tells whether one of the ones inside is active.
+        OnFiltersArranged();
+        var menu = MoreFilter.ContextMenu!;
+        menu.Items.Clear();
+        foreach (var tag in TagsThatDoNotFit())
+        {
+            var item = new MenuItem { Header = tag.Title, IsCheckable = true, IsChecked = tag.IsOn };
+            item.Click += (_, _) => FilterBy(tag);
+            menu.Items.Add(item);
+        }
+
+        (menu.PlacementTarget, menu.Placement, menu.IsOpen) = (MoreFilter, PlacementMode.Bottom, true);
+    }
+
+    private void OnTagsMenu(object sender, RoutedEventArgs e)
+    {
+        _tagMenu = (MenuItem)sender;
+        TagsRequested?.Invoke(GameOf(sender));
+    }
+
+    private void OnNewTag(object sender, RoutedEventArgs e) => AskTagName(GameOf(sender));
+
+    private void OnTileMenuClosed(object sender, RoutedEventArgs e)
+    {
+        _tagMenu = null;
+        TagsClosed?.Invoke();
+    }
+
+    private void OnTagKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || _tagged is not { } game) return;
+        e.Handled = true;
+        if (!e.IsRepeat) TagCreated?.Invoke(game, TagBox.Text);
     }
 
     private void OnOrderMenu(object sender, RoutedEventArgs e)

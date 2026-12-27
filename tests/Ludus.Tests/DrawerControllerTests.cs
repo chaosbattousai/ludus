@@ -18,6 +18,12 @@ public class DrawerControllerTests
         public event Action? RandomRequested;
         public event Action<Game>? PickAccepted;
         public event Action? FiltersCleared;
+        public event Action? AllRequested;
+        public event Action<long>? TagFilterRequested;
+        public event Action<Game>? TagsRequested;
+        public event Action<Game, long, bool>? TagDecided;
+        public event Action<Game, string>? TagCreated;
+        public event Action? TagsClosed;
         public event Action? QueryChanged;
         public event Action? NsfwRequested;
         public event Action? NsfwDismissed;
@@ -41,6 +47,13 @@ public class DrawerControllerTests
         public List<string> Picks { get; } = [];
         public Game? Pick { get; private set; }
         public bool PickHasOthers { get; private set; }
+        public string[] PickTags { get; private set; } = [];
+        public DrawerTag[] Menu { get; private set; } = [];
+        public string? TagError { get; private set; }
+        public int TagNamesClosed { get; private set; }
+
+        /// <summary>The tags of the filters, with an asterisk in the active ones.</summary>
+        public string Row => string.Join(" ", Tools!.Tags.Select(t => t.Title + (t.IsOn ? "*" : "")));
 
         public void Open(PixelRect bar, int columns, int total)
         {
@@ -58,13 +71,17 @@ public class DrawerControllerTests
         }
 
         public void ShowTools(DrawerTools tools) => Tools = tools;
-        public void ShowPick(DrawerItem item, bool hasOthers)
+        public void ShowPick(DrawerItem item, IReadOnlyList<string> tags, bool hasOthers)
         {
+            PickTags = [.. tags];
             Picks.Add(item.Game.Name);
             (Pick, PickHasOthers) = (item.Game, hasOthers);
         }
 
         public void ClosePick() => Pick = null;
+        public void ShowTagsOf(Game game, IReadOnlyList<DrawerTag> tags) => Menu = [.. tags];
+        public void ShowTagError(string message) => TagError = message;
+        public void CloseTagName() => TagNamesClosed++;
         public void AskPin(PinPrompt prompt) => (Prompt, PinError) = (prompt, null);
         public void ShowPinError(string message) => PinError = message;
         public void ShowNsfwState(bool isOn) => (NsfwOn, Prompt) = (isOn, null);
@@ -92,6 +109,12 @@ public class DrawerControllerTests
         public void Sort(GameOrder order) => OrderRequested?.Invoke(order);
         public void Random() => RandomRequested?.Invoke();
         public void PlayPick() => PickAccepted?.Invoke(Pick!);
+        public void ShowAll() => AllRequested?.Invoke();
+        public void FilterTag(long id) => TagFilterRequested?.Invoke(id);
+        public void OpenTags(Game game) => TagsRequested?.Invoke(game);
+        public void Decide(Game game, long tag, bool isOn) => TagDecided?.Invoke(game, tag, isOn);
+        public void CreateTag(Game game, string name) => TagCreated?.Invoke(game, name);
+        public void CloseTags() => TagsClosed?.Invoke();
         public void ClearFilters() { Query = ""; FiltersCleared?.Invoke(); }
     }
 
@@ -131,6 +154,7 @@ public class DrawerControllerTests
     private readonly List<Exception> _errors = [];
     private readonly FakeGames _games = new(
         Make.ManualGame(1, "Alpha"), Make.ManualGame(2, "Beta"), Make.ManualGame(3, "Secret", nsfw: true), Make.ManualGame(4, "Secret Too", nsfw: true));
+    private readonly FakeTags _tags = new(new Tag(1, "racing", "", [699]), new Tag(2, "action", "", [19]), new Tag(3, null, "Mine", []));
     private readonly NsfwLock _lock;
     private readonly DrawerController _controller;
 
@@ -139,7 +163,7 @@ public class DrawerControllerTests
         var clock = new FakeClock(Now);
         _lock = new NsfwLock(_pins, _settings, clock);
         _controller = new DrawerController(_view, () => default, _games, new FakePlatforms(Make.Steam, Make.None), new FakeFolders(_games),
-            _settings, _lock, _sync, _launcher, file => @"C:\covers\" + file, clock, action => action(), _errors.Add);
+            _settings, _tags, _lock, _sync, _launcher, file => @"C:\covers\" + file, clock, action => action(), _errors.Add);
     }
 
     private Game Stored(long id) => _games.Get(id)!;
@@ -617,5 +641,212 @@ public class DrawerControllerTests
         _view.ClearFilters();
         Assert.False(_view.Tools!.OnlyFavorites);
         Assert.Equal(["Beta", "Alpha"], _view.Names);
+    }
+
+    private void Put(long game, params long[] tags)
+    {
+        foreach (var tag in tags) _tags.Decide(new TagDecision(game, tag, true));
+    }
+
+    [Fact]
+    public void The_tags_of_the_games_shown_are_offered_the_most_used_first()
+    {
+        Put(1, 1);
+        Put(2, 1, 2);
+        _controller.Toggle();
+        Assert.Equal("Carreras Acción", _view.Row);
+        Put(1, 2);
+        _sync.OnChange!();
+        Assert.Equal("Acción Carreras", _view.Row);
+    }
+
+    [Fact]
+    public void Several_tags_leave_the_games_that_have_them_all()
+    {
+        Put(1, 1);
+        Put(2, 1, 2);
+        _controller.Toggle();
+        _view.FilterTag(1);
+        Assert.Equal(["Alpha", "Beta"], _view.Names);
+        _view.FilterTag(2);
+        Assert.Equal(["Beta"], _view.Names);
+        Assert.Equal("Carreras* Acción*", _view.Row);
+        Assert.Equal(2, _view.Total);
+        _view.Type("alp");
+        Assert.Empty(_view.Names);
+        _view.Type("");
+        _view.FilterTag(1);
+        Assert.Equal("Carreras Acción*", _view.Row);
+        Assert.Equal(["Beta"], _view.Names);
+    }
+
+    [Fact]
+    public void Tags_and_favorites_narrow_together()
+    {
+        Put(1, 1);
+        Put(2, 1);
+        _games.Modify(2, g => g with { IsFavorite = true });
+        _controller.Toggle();
+        _view.FilterTag(1);
+        _view.FilterFavorites();
+        Assert.Equal(["Beta"], _view.Names);
+    }
+
+    [Fact]
+    public void What_Steam_says_counts_up_to_the_limit()
+    {
+        _tags.SaveSteamTags(new GameSteamTags(1, Now, [699, 19]));
+        _settings.Save(_settings.Get() with { SteamTagLimit = 1 });
+        _controller.Toggle();
+        Assert.Equal("Carreras", _view.Row);
+    }
+
+    [Fact]
+    public void All_takes_off_the_filters_and_keeps_the_text()
+    {
+        Put(2, 1);
+        _controller.Toggle();
+        _view.FilterTag(1);
+        _view.Type("alp");
+        _view.ShowAll();
+        Assert.Equal("Carreras", _view.Row);
+        Assert.Equal(["Alpha"], _view.Names);
+    }
+
+    [Fact]
+    public void Clearing_and_closing_forget_the_tags()
+    {
+        Put(2, 1);
+        _controller.Toggle();
+        _view.FilterTag(1);
+        _view.ClearFilters();
+        Assert.Equal(["Alpha", "Beta"], _view.Names);
+        _view.FilterTag(1);
+        _controller.Toggle();
+        _controller.Toggle();
+        Assert.Equal("Carreras", _view.Row);
+        Assert.Equal(["Alpha", "Beta"], _view.Names);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    public void A_filter_goes_away_with_its_last_game(bool installed, bool hidden, bool nsfw)
+    {
+        Put(2, 1);
+        _controller.Toggle();
+        _view.FilterTag(1);
+        _games.Modify(2, g => g with { IsInstalled = installed, IsHidden = hidden, IsNsfw = nsfw });
+        _sync.OnChange!();
+        Assert.Equal("", _view.Row);
+        Assert.Equal(["Alpha"], _view.Names);
+    }
+
+    [Fact]
+    public void A_filter_that_is_not_offered_is_not_put()
+    {
+        _controller.Toggle();
+        _view.FilterTag(1);
+        Assert.Equal(["Alpha", "Beta"], _view.Names);
+    }
+
+    [Fact]
+    public void The_tags_of_NSFW_games_are_only_seen_with_the_list_open()
+    {
+        Put(1, 1);
+        Put(3, 2, 3);
+        OpenUnlocked();
+        Assert.Equal("Acción Mine", _view.Row);
+        _view.FilterTag(3);
+        Assert.Equal(["Secret"], _view.Names);
+        _view.OpenTags(Stored(3));
+        Assert.Equal([new DrawerTag(2, "Acción", true), new DrawerTag(1, "Carreras", false), new DrawerTag(3, "Mine", true)], _view.Menu);
+
+        _view.SwitchOff();
+        Assert.Equal("Carreras", _view.Row);
+        Assert.Equal(["Alpha", "Beta"], _view.Names);
+        _view.OpenTags(Stored(1));
+        Assert.Equal([new DrawerTag(2, "Acción", false), new DrawerTag(1, "Carreras", true)], _view.Menu);
+    }
+
+    [Fact]
+    public void Tags_are_put_one_after_another_and_the_list_changes_when_the_menu_closes()
+    {
+        _controller.Toggle();
+        var draws = _view.Draws;
+        _view.OpenTags(Stored(1));
+        _view.Decide(Stored(1), 1, true);
+        _view.Decide(Stored(1), 2, true);
+        _view.Decide(Stored(1), 1, false);
+        Assert.Equal([new TagDecision(1, 1, false), new TagDecision(1, 2, true)], _tags.Decisions().OrderBy(d => d.TagId));
+        Assert.Equal(draws, _view.Draws);
+        var told = 0;
+        _controller.LibraryChanged += () => told++;
+        _view.CloseTags();
+        Assert.Equal("Acción", _view.Row);
+        Assert.Equal(1, told);
+    }
+
+    [Fact]
+    public void A_menu_that_changed_nothing_says_nothing()
+    {
+        _controller.Toggle();
+        var draws = _view.Draws;
+        _controller.LibraryChanged += () => Assert.Fail("Nothing changed");
+        _view.OpenTags(Stored(1));
+        _view.CloseTags();
+        Assert.Equal(draws, _view.Draws);
+    }
+
+    [Fact]
+    public void A_new_tag_is_created_and_put()
+    {
+        _controller.Toggle();
+        _view.CreateTag(Stored(1), "  Pendientes ");
+        var tag = _tags.List().Single(t => t.Name == "Pendientes");
+        Assert.Null(tag.Code);
+        Assert.Equal([new TagDecision(1, tag.Id, true)], _tags.Decisions());
+        Assert.Equal("Pendientes", _view.Row);
+        Assert.Equal(1, _view.TagNamesClosed);
+    }
+
+    [Theory]
+    [InlineData("carreras", 1)]
+    [InlineData("MINE", 3)]
+    public void A_name_that_exists_puts_that_one(string name, long id)
+    {
+        _controller.Toggle();
+        _view.CreateTag(Stored(1), name);
+        Assert.Equal(3, _tags.List().Count);
+        Assert.Equal([new TagDecision(1, id, true)], _tags.Decisions());
+    }
+
+    [Fact]
+    public void A_tag_needs_a_name()
+    {
+        _controller.Toggle();
+        _view.CreateTag(Stored(1), "  ");
+        Assert.Equal("Falta el nombre.", _view.TagError);
+        Assert.Equal((3, 0), (_tags.List().Count, _view.TagNamesClosed));
+    }
+
+    [Fact]
+    public void A_random_game_respects_the_tags_and_brings_its_own()
+    {
+        Put(2, 1, 3, 2);
+        _controller.Toggle();
+        _view.FilterTag(1);
+        for (var i = 0; i < 3; i++) _view.Random();
+        Assert.Equal(["Beta", "Beta", "Beta"], _view.Picks);
+        Assert.Equal(["Acción", "Carreras", "Mine"], _view.PickTags);
+    }
+
+    [Fact]
+    public void The_same_tools_are_equal()
+    {
+        DrawerTools Tools(bool isOn) => new(true, false, GameOrder.Name, [new DrawerTag(1, "One", isOn)]);
+        Assert.Equal(Tools(true), Tools(true));
+        Assert.NotEqual(Tools(true), Tools(false));
     }
 }

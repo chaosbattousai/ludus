@@ -48,5 +48,9 @@ public class LibrarySyncTests
         Assert.Equal("1.jpg", games.List()[0].CoverFile);
         Assert.Equal([19L], tags.SteamTagsOfGames()[0].SteamTagIds);
         Assert.Equal([new SteamTag(19, "spanish")], tags.SteamTags("spanish"));
+
+        steps.Clear();
+        await sync.Run(() => steps.Add(0));
+        Assert.Empty(steps);
     }
 }

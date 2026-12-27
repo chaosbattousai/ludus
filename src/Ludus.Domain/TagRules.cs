@@ -1,5 +1,11 @@
 namespace Ludus.Domain;
 
+/// <summary>The games that have every one of some tags.</summary>
+public record TagFilter(IReadOnlyDictionary<long, IReadOnlySet<long>> OfGames, IReadOnlySet<long> Wanted)
+{
+    public bool Matches(long gameId) => Wanted.Count == 0 || (OfGames.TryGetValue(gameId, out var own) && Wanted.IsSubsetOf(own));
+}
+
 /// <summary>Decides which tags each game has, and which ones can be seen.</summary>
 public static class TagRules
 {

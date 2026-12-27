@@ -8,7 +8,17 @@ public enum PinPrompt { Current, New, Repeat }
 public record DrawerItem(Game Game, string PlatformCode, string? CoverPath);
 
 /// <summary>What the drawer offers to find a game, apart from the search.</summary>
-public record DrawerTools(bool HasFavorites, bool OnlyFavorites, GameOrder Order);
+/// <param name="Tags">The ones of the games that can be shown, the most used first.</param>
+public record DrawerTools(bool HasFavorites, bool OnlyFavorites, GameOrder Order, IReadOnlyList<DrawerTag> Tags)
+{
+    public virtual bool Equals(DrawerTools? other) =>
+        other is not null && (HasFavorites, OnlyFavorites, Order) == (other.HasFavorites, other.OnlyFavorites, other.Order) && Tags.SequenceEqual(other.Tags);
+
+    public override int GetHashCode() => HashCode.Combine(HasFavorites, OnlyFavorites, Order, Tags.Count);
+}
+
+/// <param name="IsOn">In the filters, that it is active; in the menu of a game, that the game has it.</param>
+public record DrawerTag(long Id, string Title, bool IsOn);
 
 public interface IDrawerView
 {
@@ -30,6 +40,20 @@ public interface IDrawerView
 
     /// <summary>After the text was cleared.</summary>
     event Action? FiltersCleared;
+
+    /// <summary>To list every game that matches the text.</summary>
+    event Action? AllRequested;
+
+    /// <summary>To put the filter of a tag, or to take it off.</summary>
+    event Action<long>? TagFilterRequested;
+
+    /// <summary>The menu with the tags of a game opens.</summary>
+    event Action<Game>? TagsRequested;
+
+    /// <summary>To put a tag on a game or take it off, while the menu stays open.</summary>
+    event Action<Game, long, bool>? TagDecided;
+    event Action<Game, string>? TagCreated;
+    event Action? TagsClosed;
     event Action? QueryChanged;
     event Action? NsfwRequested;
     event Action? NsfwDismissed;
@@ -55,8 +79,13 @@ public interface IDrawerView
 
     /// <summary>Offers one game, without starting it.</summary>
     /// <param name="hasOthers">False when it is the only one that can be offered.</param>
-    void ShowPick(DrawerItem item, bool hasOthers);
+    void ShowPick(DrawerItem item, IReadOnlyList<string> tags, bool hasOthers);
     void ClosePick();
+
+    /// <summary>In the menu that is opening.</summary>
+    void ShowTagsOf(Game game, IReadOnlyList<DrawerTag> tags);
+    void ShowTagError(string message);
+    void CloseTagName();
     void AskPin(PinPrompt prompt);
     void ShowPinError(string message);
     void ShowNsfwState(bool isOn);

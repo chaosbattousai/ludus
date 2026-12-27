@@ -144,7 +144,7 @@ public partial class App : Application
             new Dictionary<string, string> { [Platforms.Ea] = EaPrograms.WindowProgram, [Platforms.Ubisoft] = UbisoftPrograms.WindowProgram },
             TimeProvider.System, step => _ = Poller.Run(TimeSpan.FromMilliseconds(500), step, _log.Write), _log.Write);
         var drawer = new DrawerController(
-            new DrawerWindow(), () => bar.Area, games, platforms, folders, settings,
+            new DrawerWindow(), () => bar.Area, games, platforms, folders, settings, tags,
             new NsfwLock(pins, settings, TimeProvider.System), sync, launcher,
             covers.PathOf, TimeProvider.System, action => Dispatcher.BeginInvoke(action), _log.Write);
         bar.GamesRequested += drawer.Toggle;
