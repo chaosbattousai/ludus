@@ -17,6 +17,7 @@ Una barra delgada para tu segundo monitor, con un cajón donde están todos tus 
 - Encuentra solo los juegos de **Steam, Xbox, EA y Ubisoft Connect**, en todos los discos.
 - Encuentra los juegos de **tus propias carpetas**: cada subcarpeta es un juego y Ludus elige su programa.
 - Toma las portadas de Steam para los juegos de todas las tiendas, así todas se ven iguales. También puedes usar tu propia imagen o pegar un enlace.
+- Pone a cada juego sus **etiquetas**, como acción o carreras, y filtra por ellas.
 - Busca mientras escribes.
 - Muestra en la barra el **uso de CPU, GPU y RAM, las temperaturas y los FPS**.
 - Cierra la ventana que EA y Ubisoft Connect ponen en pantalla al terminar un juego.
@@ -37,6 +38,7 @@ Solo Windows es obligatorio. Lo demás depende de lo que quieras usar.
 | Juegos de una tienda | Esa tienda instalada y con tu cuenta iniciada: Ludus le pide que abra el juego |
 | Juegos sin tienda | Una carpeta que cumpla [estas reglas](#carpetas-y-nombres) |
 | Portadas | Internet, solo la primera vez para cada juego |
+| Etiquetas | Internet, una vez al mes para cada juego |
 | Uso de CPU y RAM | Nada |
 | Uso y temperatura de la GPU | Una tarjeta gráfica AMD con su controlador |
 | Temperatura del CPU | Un procesador AMD Ryzen y [HWiNFO](https://www.hwinfo.com) (64 bits) abierto |
@@ -61,6 +63,9 @@ Windows puede avisar que no conoce el programa, porque no está firmado. Elige *
 | Abrir o cerrar el cajón | Clic en el control. También lo cierran Escape y un clic fuera |
 | Iniciar un juego | Clic en su portada |
 | Tener un juego siempre arriba | Clic derecho en su portada: **Agregar a favoritos**. Con favoritos, el cajón tiene un filtro para ellos |
+| Ver solo un tipo de juego | Las etiquetas bajo el buscador. Con varias, solo los juegos que las tienen todas |
+| Cambiar las etiquetas de un juego | Clic derecho en su portada: **Etiquetas**. Lo que cambies se conserva, diga lo que diga Steam |
+| Cambiar las etiquetas que hay | **Ajustes**, **Etiquetas**: sus nombres y las etiquetas de Steam que alimentan cada una |
 | Cambiar el orden | El botón junto al buscador: **Última sesión** o **Nombre** |
 | No saber qué jugar | El dado junto al buscador: un juego al azar entre los que se ven |
 | Ocultar, marcar como NSFW o editar un juego | Clic derecho en su portada |
@@ -179,7 +184,7 @@ Los FPS solo se ven mientras juegas algo que está en el cajón. Abre RivaTuner 
 
 Todo está en `%LOCALAPPDATA%\Ludus`: la base de datos, las portadas y el registro de errores. Las carpetas de tus juegos solo se leen.
 
-Ludus se conecta a internet para dos cosas: envía los nombres de tus juegos a la búsqueda pública de Steam para encontrar sus portadas, y abre los enlaces que pegas como portada.
+Ludus se conecta a internet para dos cosas: envía los nombres de tus juegos, o sus números en Steam, a los servicios públicos de Steam para encontrar sus portadas y sus etiquetas, y abre los enlaces que pegas como portada.
 
 El PIN evita miradas curiosas, no a alguien decidido: los juegos siguen visibles en sus tiendas y carpetas. Si lo olvidas, `Ludus.exe --reset-pin` lo borra, y los juegos marcados siguen ocultos hasta que crees uno nuevo.
 

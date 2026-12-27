@@ -17,6 +17,7 @@ A slim bar for your second monitor, with a drawer that holds every game you have
 - Finds the games of **Steam, Xbox, EA and Ubisoft Connect** by itself, on every drive.
 - Finds the games in **your own folders**: each subfolder is a game, and Ludus chooses its program.
 - Gets the covers from Steam, for the games of every store, so they all look the same. You can also use your own image or paste a link.
+- Gives each game its **tags**, such as action or racing, and filters by them.
 - Searches as you type.
 - Shows **CPU, GPU and RAM usage, temperatures and FPS** on the bar.
 - Closes the window that EA and Ubisoft Connect put on your screen when a game ends.
@@ -37,6 +38,7 @@ Only Windows is required. The rest is for the part you want to use.
 | Games of a store | That store installed, with your account signed in: Ludus asks it to start the game |
 | Games without a store | A folder that follows [these rules](#folders-and-names) |
 | Covers | Internet, only the first time for each game |
+| Tags | Internet, once a month for each game |
 | CPU and RAM usage | Nothing |
 | GPU usage and temperature | An AMD graphics card with its driver |
 | CPU temperature | An AMD Ryzen processor and [HWiNFO](https://www.hwinfo.com) (64-bit) open |
@@ -61,6 +63,9 @@ Windows may warn that it does not know the program, because it is not signed. Ch
 | Open or close the drawer | Click the gamepad. Escape and a click outside close it too |
 | Start a game | Click its cover |
 | Keep a game at the top | Right-click its cover: **Add to favorites**. With favorites, the drawer has a filter for them |
+| Show only one kind of game | The tags below the search. With several, only the games that have them all |
+| Change the tags of a game | Right-click its cover: **Tags**. What you change is kept, whatever Steam says |
+| Change the tags there are | **Settings**, **Tags**: their names and the tags of Steam that feed each one |
 | Change the order | The button next to the search: **Last session** or **Name** |
 | Not know what to play | The die next to the search: a random game among the ones being shown |
 | Hide, mark as NSFW or edit a game | Right-click its cover: **Hide**, **Mark as NSFW**, **Edit** |
@@ -179,7 +184,7 @@ The FPS are shown only while you play a game that is in the drawer. Open RivaTun
 
 Everything is in `%LOCALAPPDATA%\Ludus`: the database, the covers and the error log. The folders of your games are only read.
 
-Ludus connects to the internet for two things: it sends the names of your games to the public search of Steam to find their covers, and it opens the links that you paste as a cover.
+Ludus connects to the internet for two things: it sends the names of your games, or their numbers in Steam, to the public services of Steam to find their covers and their tags, and it opens the links that you paste as a cover.
 
 The PIN stops curious eyes, not a determined person: the games are still visible in their stores and folders. If you forget it, `Ludus.exe --reset-pin` removes it, and the marked games stay hidden until you create a new one.
 

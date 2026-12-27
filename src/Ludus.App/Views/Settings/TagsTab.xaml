@@ -3,24 +3,25 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:Ludus.App.Views">
   <DockPanel Margin="0,12,0,0">
-    <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-        <Button x:Name="AddButton" Content="{views:Text common.add}" Click="OnAdd" MinWidth="90" Margin="8,0,0,0"/>
-        <Button x:Name="EditButton" Content="{views:Text common.change}" Click="OnEdit" IsEnabled="False" MinWidth="90" Margin="8,0,0,0"/>
-        <Button x:Name="DeleteButton" Content="{views:Text common.delete}" Click="OnDelete" IsEnabled="False" MinWidth="90" Margin="8,0,0,0"/>
-      </StackPanel>
-    </DockPanel>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="AddButton" Content="{views:Text common.add}" Click="OnAdd" MinWidth="90" Margin="8,0,0,0"/>
+      <Button x:Name="EditButton" Content="{views:Text common.change}" Click="OnEdit" IsEnabled="False" MinWidth="90" Margin="8,0,0,0"/>
+      <Button x:Name="DeleteButton" Content="{views:Text common.delete}" Click="OnDelete" IsEnabled="False" MinWidth="90" Margin="8,0,0,0"/>
+    </StackPanel>
     <ListBox x:Name="Rows" DockPanel.Dock="Left" Width="220" Margin="0,0,12,0" DisplayMemberPath="Title" SelectionChanged="OnSelected"
              AutomationProperties.Name="{views:Text tabs.tags}"/>
     <DockPanel>
       <TextBlock DockPanel.Dock="Top" Text="{views:Text common.name}"/>
-      <TextBox x:Name="NameBox" DockPanel.Dock="Top" Margin="0,4,0,12" MaxLength="60" AutomationProperties.Name="{views:Text common.name}"/>
+      <TextBox x:Name="NameBox" DockPanel.Dock="Top" Margin="0,4,0,12" MaxLength="30" AutomationProperties.Name="{views:Text common.name}"/>
       <TextBlock DockPanel.Dock="Top" Text="{views:Text tags.from_steam}"/>
-      <TextBox x:Name="SearchBox" TextChanged="OnSearch" DockPanel.Dock="Top" Margin="0,4,0,8" MaxLength="60" AutomationProperties.Name="{views:Text drawer.search}"/>
+      <DockPanel DockPanel.Dock="Top" Margin="0,4,0,8">
+        <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="4,0,10,0"/>
+        <TextBox x:Name="SearchBox" TextChanged="OnSearch" MaxLength="60" AutomationProperties.Name="{views:Text drawer.search}"/>
+      </DockPanel>
       <ListBox x:Name="SteamRows" AutomationProperties.Name="{views:Text tags.from_steam}"
                VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
         <ListBox.ItemTemplate>
-          <DataTemplate><CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/></DataTemplate>
+          <DataTemplate><CheckBox MinHeight="0" Padding="8,0,0,0" VerticalContentAlignment="Center" Margin="0,-6" Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"/></DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
     </DockPanel>
