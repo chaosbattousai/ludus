@@ -22,7 +22,7 @@ public static class TagRules
     }
 
     /// <summary>
-    /// By title. While locked, without the ones of the user that only NSFW games have, or games that may be: the name could tell
+    /// By title. While locked, without the ones named by the user that only NSFW games have, or games that may be: the name could tell
     /// what they are.
     /// </summary>
     public static IReadOnlyList<Tag> Visible(
@@ -31,7 +31,7 @@ public static class TagRules
         var plain = TagsOf(games.Where(g => !GameFilter.MayBeNsfw(g)));
         var secret = TagsOf(games.Where(GameFilter.MayBeNsfw)).Except(plain).ToHashSet();
         return tags
-            .Where(t => isUnlocked || t.Code is not null || !secret.Contains(t.Id))
+            .Where(t => isUnlocked || t is { Code: not null, Name: "" } || !secret.Contains(t.Id))
             .OrderBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 

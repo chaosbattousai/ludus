@@ -112,6 +112,7 @@ public partial class App : Application
         };
         var meters = new MeterRepository(database);
         var excluded = new ExcludedProgramRepository(database);
+        var tags = new TagRepository(database);
 
         var rtss = new RtssReader();
         var fps = new FpsMeter(
@@ -127,6 +128,7 @@ public partial class App : Application
 
         var covers = new CoverFiles(Path.Combine(DataFolder, "covers"), SteamPath);
         var links = new ImageLinkClient(new HttpClient(), CoverImage.ToPng);
+        var store = new SteamStoreClient(new HttpClient());
         var sync = new LibrarySync(
             new LibraryService(
                 [
@@ -134,7 +136,8 @@ public partial class App : Application
                     new UbisoftScanner(UbisoftPrograms.Installs), new FolderScanner(excluded, TimeProvider.System)
                 ],
                 platforms, folders, games, settings),
-            new CoverService(games, platforms, new SteamStoreClient(new HttpClient()), covers, settings, TimeProvider.System));
+            new CoverService(games, platforms, store, covers, settings, TimeProvider.System),
+            new TagService(games, platforms, tags, store, new SteamTagClient(store), TimeProvider.System));
         var pins = new PinRepository(database);
         var launcher = new StoreClosingLauncher(
             new ShellGameLauncher(), settings, folders, platforms, new GameProcesses(), new StoreWindows(),

@@ -14,6 +14,16 @@ public interface IStoreClient
     string DirectCoverUrl(string appId);
 }
 
+public static class StoreLookup
+{
+    /// <summary>By the name of the game and then by the one of its folder.</summary>
+    public static async Task<string?> FindAppId(this IStoreClient store, Game game, CancellationToken ct)
+    {
+        if (await store.FindAppId(game.Name, ct) is { } appId) return appId;
+        return game.FolderName is { } folder && folder != game.Name ? await store.FindAppId(folder, ct) : null;
+    }
+}
+
 /// <summary>Images that the user gives as a link.</summary>
 public interface IImageLinks
 {

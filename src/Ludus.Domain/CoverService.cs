@@ -57,7 +57,7 @@ public class CoverService(
         StoreDetails? details = null;
         var asked = false;
         // What Steam did not report is looked up by name.
-        var appId = steamAppId ?? await FindByName(game, ct);
+        var appId = steamAppId ?? await store.FindAppId(game, ct);
         if (needsMark && appId is not null)
         {
             details = await store.GetDetails(appId, ct);
@@ -88,12 +88,6 @@ public class CoverService(
             NeedsCover(after) || (needsMark && !after.IsNsfwDecided) ? after with { StoreAttemptedAt = Now } : after);
 
         return changed;
-    }
-
-    private async Task<string?> FindByName(Game game, CancellationToken ct)
-    {
-        if (await store.FindAppId(game.Name, ct) is { } appId) return appId;
-        return game.FolderName is { } folder && folder != game.Name ? await store.FindAppId(folder, ct) : null;
     }
 
     private DateTime Now => clock.GetLocalNow().DateTime;

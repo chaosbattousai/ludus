@@ -22,7 +22,7 @@ public sealed class TagRepositoryTests : IDisposable
     private long AddGame(string name) => _games.Add(Make.ManualGame(0, name));
 
     [Fact]
-    public void The_seed_has_a_name_in_each_language()
+    public void The_seed_has_its_names()
     {
         var titles = _tags.List().Select(t => t.Title).Order(StringComparer.Ordinal).ToList();
         Assert.Equal(
@@ -34,6 +34,20 @@ public sealed class TagRepositoryTests : IDisposable
             titles);
         Assert.All(_tags.List(), t => Assert.NotEmpty(t.SteamTagIds));
         Assert.Equal([699L, 1644L, 4102L, 1100687L], _tags.List().Single(t => t.Code == "racing").SteamTagIds.Order());
+    }
+
+    [Theory]
+    [InlineData("racing", "Racing")]
+    [InlineData("rpg", "RPG")]
+    [InlineData("coop", "Co-op")]
+    [InlineData("shooter", "Shooter")]
+    [InlineData("puzzle", "Puzzle")]
+    [InlineData("open_world", "Open world")]
+    [InlineData("platformer", "Platformer")]
+    public void The_texts_of_the_seed_in_English(string code, string name)
+    {
+        var english = new Ludus.Data.Localization.LanguageFiles("", ex => throw ex).List().Single(l => l.Code == "en");
+        Assert.Equal(name, english.Texts["tags." + code]);
     }
 
     [Fact]

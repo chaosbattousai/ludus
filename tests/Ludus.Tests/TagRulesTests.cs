@@ -76,6 +76,14 @@ public class TagRulesTests
     }
 
     [Fact]
+    public void A_tag_of_the_program_that_the_user_renamed_is_one_of_the_user()
+    {
+        var games = new[] { Make.SteamGame(10, "Adult", nsfw: true) };
+        var ofGames = TagRules.OfGames([Racing], [], [new(10, 1, true)], 10);
+        Assert.Empty(TagRules.Visible([Racing with { Name = "Mine" }], ofGames, games, false));
+    }
+
+    [Fact]
     public void The_program_names_its_tags_until_the_user_does()
     {
         Assert.Equal("Carreras", Racing.Title);

@@ -7,11 +7,13 @@ public interface ILibrarySync
 }
 
 /// <summary>Reads the stores and then gets what the games lack, away from the caller's thread.</summary>
-public class LibrarySync(LibraryService library, CoverService covers) : ILibrarySync
+public class LibrarySync(LibraryService library, CoverService covers, TagService tags) : ILibrarySync
 {
     public Task Run(Action onChange) => Task.Run(async () =>
     {
         if (library.Refresh()) onChange();
         await covers.FillMissing(CancellationToken.None, onChange);
+        // After the NSFW marks, which come with the covers.
+        if (await tags.FillMissing(Texts.Get("language.steam"), CancellationToken.None)) onChange();
     });
 }
