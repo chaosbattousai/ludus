@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Ludus.Domain;
 
 namespace Ludus.Data.Steam;
@@ -25,7 +24,7 @@ public class SteamStoreClient : IStoreClient
     public async Task<string?> FindAppId(string name, CancellationToken ct)
     {
         var url = $"{Store}/storesearch/?term={Uri.EscapeDataString(NameMatcher.WithoutMarks(name))}&cc=us&l=en";
-        return Read(await Download(url, ct), root =>
+        return StoreJson.Read(await Download(url, ct), root =>
         {
             var apps = root.GetProperty("items").EnumerateArray()
                 .Where(i => !i.TryGetProperty("type", out var type) || type.GetString() == "app")
@@ -41,7 +40,7 @@ public class SteamStoreClient : IStoreClient
     {
         // "basic" alone leaves the content descriptors out.
         var url = $"{Store}/appdetails?appids={Uri.EscapeDataString(appId)}&filters=basic,content_descriptors";
-        return Read(await Download(url, ct), root =>
+        return StoreJson.Read(await Download(url, ct), root =>
         {
             var app = root.GetProperty(appId);
             if (!app.GetProperty("success").GetBoolean()) return null;
@@ -75,22 +74,6 @@ public class SteamStoreClient : IStoreClient
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             // The time ran out.
-            return null;
-        }
-    }
-
-    /// <summary>A body that is not the expected JSON counts as no answer.</summary>
-    private static T? Read<T>(byte[]? body, Func<JsonElement, T?> read) where T : class
-    {
-        if (body is null) return null;
-
-        try
-        {
-            using var json = JsonDocument.Parse(body);
-            return read(json.RootElement);
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
-        {
             return null;
         }
     }

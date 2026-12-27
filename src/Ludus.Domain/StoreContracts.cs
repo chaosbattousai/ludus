@@ -34,3 +34,13 @@ public interface ICoverFiles
     string PathOf(string file);
     void Delete(string file);
 }
+
+/// <summary>The tags of the games in Steam.</summary>
+public interface IStoreTags
+{
+    /// <summary>The tags of each game that Steam knows, most voted first. Null: no answer.</summary>
+    Task<IReadOnlyDictionary<string, IReadOnlyList<long>>?> GetTags(IReadOnlyList<string> appIds, CancellationToken ct);
+
+    /// <summary>Every tag there is. Null: no answer.</summary>
+    Task<IReadOnlyList<SteamTag>?> GetNames(string language, CancellationToken ct);
+}
