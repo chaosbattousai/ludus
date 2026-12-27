@@ -22,7 +22,7 @@
     </StackPanel>
     <TextBlock Text="{views:Text game.cover}"/>
     <DockPanel Margin="0,4,0,8">
-      <Border Width="230" Height="107.5" CornerRadius="6" Background="#2D2D2D" Margin="0,0,12,0">
+      <Border Width="230" Height="107.5" CornerRadius="6" Background="{DynamicResource Ludus.Tile}" Margin="0,0,12,0">
         <Border.OpacityMask><VisualBrush><VisualBrush.Visual><Border Width="230" Height="107.5" CornerRadius="6" Background="Black"/></VisualBrush.Visual></VisualBrush></Border.OpacityMask>
         <Image x:Name="CoverPreview" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
       </Border>
@@ -40,7 +40,7 @@
       <CheckBox x:Name="NsfwBox" Content="NSFW" Margin="0,0,24,0"/>
       <CheckBox x:Name="HiddenBox" Content="{views:Text game.hidden}"/>
     </StackPanel>
-    <TextBlock x:Name="ErrorText" Foreground="#FF99A4" TextWrapping="Wrap" MinHeight="20"/>
+    <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Ludus.Error}" TextWrapping="Wrap" MinHeight="20"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
       <Button x:Name="SaveButton" Content="{views:Text common.save}" IsDefault="True" Click="OnSave" MinWidth="100" Margin="0,0,8,0"/>
       <Button Content="{views:Text common.cancel}" IsCancel="True" Click="OnCancel" MinWidth="100"/>

@@ -36,6 +36,7 @@ public partial class App : Application
         _languages = new LanguageFiles(Path.Combine(DataFolder, "languages"), _log.Write).List();
         // Until the settings are read.
         Speak(null);
+        Paint(null);
         if (e.Args.Contains(PinReset.Option))
         {
             ResetPin();
@@ -88,6 +89,9 @@ public partial class App : Application
     private void Speak(string? saved) => Texts.Current.Use(
         Languages.Choose(_languages, saved, CultureInfo.CurrentUICulture.Name), _languages.First(l => l.Code == Languages.Fallback));
 
+    /// <param name="saved">The theme that the user chose, or null to follow Windows.</param>
+    private static void Paint(Theme? saved) => Palette.Use(Themes.Choose(saved, WindowsTheme.IsLight()));
+
     private static Database OpenDatabase() => new(Path.Combine(DataFolder, "drawer.db"));
 
     private void Compose()
@@ -99,6 +103,12 @@ public partial class App : Application
         var games = new GameRepository(database);
         var settings = new SettingsRepository(database);
         Speak(settings.Get().Language);
+        Paint(settings.Get().Theme);
+        // It may come from another thread.
+        SystemEvents.UserPreferenceChanged += (_, change) =>
+        {
+            if (change.Category == UserPreferenceCategory.General) Dispatcher.BeginInvoke(() => Paint(settings.Get().Theme));
+        };
         var meters = new MeterRepository(database);
         var excluded = new ExcludedProgramRepository(database);
 
@@ -163,6 +173,7 @@ public partial class App : Application
             var meterSettings = new MetersController(meters);
             var general = new GeneralController(settings, nsfwLock, startup, _languages);
             general.Changed += () => Speak(settings.Get().Language);
+            general.Changed += () => Paint(settings.Get().Theme);
             meterSettings.Changed += controller.ApplySettings;
             general.Changed += controller.ApplySettings;
             open = new SettingsWindow(

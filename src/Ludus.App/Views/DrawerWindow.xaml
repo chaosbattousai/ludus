@@ -19,7 +19,7 @@
             <Track x:Name="PART_Track" IsDirectionReversed="True">
               <Track.Thumb>
                 <Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
-                  <Border CornerRadius="3" Background="#50FFFFFF"/>
+                  <Border CornerRadius="3" Background="{DynamicResource Ludus.ScrollThumb}"/>
                 </ControlTemplate></Thumb.Template></Thumb>
               </Track.Thumb>
             </Track>
@@ -34,9 +34,9 @@
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
             <StackPanel Orientation="Horizontal" Background="Transparent">
-              <TextBlock Text="NSFW" Foreground="#C8C8C8" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0"/>
-              <Border x:Name="Track" Width="32" Height="18" CornerRadius="9" Background="#3A3A3A">
-                <Ellipse x:Name="Knob" Width="12" Height="12" Fill="#C8C8C8" HorizontalAlignment="Left" Margin="3,0"/>
+              <TextBlock Text="NSFW" Foreground="{DynamicResource Ludus.SecondaryText}" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0"/>
+              <Border x:Name="Track" Width="32" Height="18" CornerRadius="9" Background="{DynamicResource Ludus.SwitchOff}">
+                <Ellipse x:Name="Knob" Width="12" Height="12" Fill="{DynamicResource Ludus.SwitchKnob}" HorizontalAlignment="Left" Margin="3,0"/>
               </Border>
             </StackPanel>
             <ControlTemplate.Triggers>
@@ -58,8 +58,8 @@
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Grid>
-              <Border CornerRadius="8" Background="#2D2D2D">
-                <TextBlock Text="{Binding Name}" Foreground="White" FontSize="20" TextWrapping="Wrap" TextAlignment="Center"
+              <Border CornerRadius="8" Background="{DynamicResource Ludus.Tile}">
+                <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Ludus.Text}" FontSize="20" TextWrapping="Wrap" TextAlignment="Center"
                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12"/>
               </Border>
               <Border CornerRadius="8">
@@ -102,8 +102,8 @@
                 <Setter TargetName="Glyph" Property="Visibility" Value="Collapsed"/>
                 <Setter TargetName="Skull" Property="Visibility" Value="Visible"/>
               </DataTrigger>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorLight2BrushKey}}"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorLight2BrushKey}}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Ludus.Accent}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Ludus.Accent}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -111,7 +111,7 @@
     </Style>
     </ResourceDictionary>
   </Window.Resources>
-  <Border x:Name="Panel" Background="#F7222222" CornerRadius="0" BorderBrush="#3A3A3A" BorderThickness="1,0,1,1" Padding="9">
+  <Border x:Name="Panel" Background="{DynamicResource Ludus.Panel}" CornerRadius="0" BorderBrush="{DynamicResource Ludus.Border}" BorderThickness="1,0,1,1" Padding="9">
     <Border.RenderTransform><TranslateTransform x:Name="Slide"/></Border.RenderTransform>
     <DockPanel>
     <DockPanel DockPanel.Dock="Top" Height="52" Margin="7,0,13,0">
@@ -119,27 +119,27 @@
                     Margin="14,0,0,0" Click="OnNsfw" AutomationProperties.Name="NSFW"/>
       <StackPanel x:Name="PinPanel" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                   Margin="14,0,0,0" Visibility="Collapsed">
-        <TextBlock x:Name="PinError" Foreground="#FF99A4" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <TextBlock x:Name="PinLabel" Foreground="#C8C8C8" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <TextBlock x:Name="PinError" Foreground="{DynamicResource Ludus.Error}" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <TextBlock x:Name="PinLabel" Foreground="{DynamicResource Ludus.SecondaryText}" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
         <PasswordBox x:Name="PinBox" MaxLength="8" Width="96" Height="32" FontSize="14" VerticalContentAlignment="Center"
-                     HorizontalContentAlignment="Center" Background="#2D2D2D" Foreground="White" CaretBrush="White"
+                     HorizontalContentAlignment="Center" Background="{DynamicResource Ludus.Field}" Foreground="{DynamicResource Ludus.Text}" CaretBrush="{DynamicResource Ludus.Text}"
                      BorderThickness="2" BorderBrush="Transparent" PreviewTextInput="OnPinText" PreviewKeyDown="OnPinKey"
                      AutomationProperties.Name="PIN"/>
       </StackPanel>
-      <Border Background="#2D2D2D" CornerRadius="4" Height="32" VerticalAlignment="Center">
+      <Border Background="{DynamicResource Ludus.Field}" CornerRadius="4" Height="32" VerticalAlignment="Center">
         <DockPanel>
-          <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="#C8C8C8" FontSize="15"
+          <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource Ludus.SecondaryText}" FontSize="15"
                      VerticalAlignment="Center" Margin="12,0,4,0"/>
           <views:BusyCircle x:Name="Busy" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,11,0"
                             AutomationProperties.Name="{views:Text drawer.busy}"/>
-          <TextBox x:Name="SearchBox" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="White"
+          <TextBox x:Name="SearchBox" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Ludus.Text}" CaretBrush="{DynamicResource Ludus.Text}"
                    FontSize="14" VerticalContentAlignment="Center" Margin="4,0,10,0" TextChanged="OnQuery"
                    AutomationProperties.Name="{views:Text drawer.search}"/>
         </DockPanel>
       </Border>
     </DockPanel>
     <Grid>
-    <TextBlock x:Name="Empty" Text="{views:Text drawer.empty}" Foreground="#C8C8C8" FontSize="14" HorizontalAlignment="Center"
+    <TextBlock x:Name="Empty" Text="{views:Text drawer.empty}" Foreground="{DynamicResource Ludus.SecondaryText}" FontSize="14" HorizontalAlignment="Center"
                Margin="0,40,0,0" Visibility="Collapsed"/>
     <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
       <ItemsControl x:Name="Tiles" Focusable="False">

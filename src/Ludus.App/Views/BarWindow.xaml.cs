@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Threading;
 using Ludus.App.Controllers;
 using Ludus.App.Interop;
@@ -14,7 +13,6 @@ public partial class BarWindow : Window, IBarView
 {
     private const double BarHeight = 48;
     private const int TimeChange = 0x001E, PowerBroadcast = 0x0218;
-    private static readonly Brush LabelBrush = Frozen("#A8A8A8");
 
     private readonly DispatcherTimer _clock = new();
     private AppBar? _appBar;
@@ -73,23 +71,19 @@ public partial class BarWindow : Window, IBarView
         base.OnClosing(e);
     }
 
-    private static StackPanel NewMeter() => new()
+    private static StackPanel NewMeter()
     {
-        Orientation = Orientation.Horizontal,
-        Margin = new Thickness(14, 0, 14, 0),
-        Children = { new TextBlock { Foreground = LabelBrush, Margin = new Thickness(0, 0, 6, 0) }, new TextBlock() }
-    };
+        var label = new TextBlock { Margin = new Thickness(0, 0, 6, 0) };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "Ludus.MeterLabel");
+        return new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Margin = new Thickness(14, 0, 14, 0), Children = { label, new TextBlock() }
+        };
+    }
 
     private static void SetText(TextBlock block, string text)
     {
         if (block.Text != text) block.Text = text;
-    }
-
-    private static Brush Frozen(string color)
-    {
-        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
-        brush.Freeze();
-        return brush;
     }
 
     /// <summary>Draws the time in the formats of Windows and sleeps until the next minute starts.</summary>

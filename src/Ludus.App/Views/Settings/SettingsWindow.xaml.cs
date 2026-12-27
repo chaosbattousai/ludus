@@ -13,7 +13,7 @@ public partial class SettingsWindow : Window
         GamesController games, FoldersController folders, ExclusionsController exclusions, PlatformsController platforms,
         MetersController meters, GeneralController general, PinController pin)
     {
-        DarkTheme.Apply(this);
+        Palette.Dress(this);
         InitializeComponent();
         _pin = pin;
         Add(TextExtension.To("app.games"), new GamesTab(games));

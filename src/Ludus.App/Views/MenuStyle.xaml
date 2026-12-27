@@ -4,12 +4,12 @@
   <Style TargetType="ContextMenu">
     <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
     <Setter Property="FontSize" Value="13"/>
-    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="Foreground" Value="{DynamicResource Ludus.Text}"/>
     <Setter Property="HasDropShadow" Value="False"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ContextMenu">
-          <Border Background="#2C2C2C" BorderBrush="#3A3A3A" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="140">
+          <Border Background="{DynamicResource Ludus.Menu}" BorderBrush="{DynamicResource Ludus.Border}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="140">
             <ItemsPresenter/>
           </Border>
         </ControlTemplate>
@@ -24,7 +24,7 @@
             <ContentPresenter ContentSource="Header" RecognizesAccessKey="False"/>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Face" Property="Background" Value="#18FFFFFF"/></Trigger>
+            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource Ludus.Hover}"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>

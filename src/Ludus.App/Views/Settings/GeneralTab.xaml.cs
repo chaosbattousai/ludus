@@ -31,10 +31,17 @@ public partial class GeneralTab : UserControl, ITab
         _shownMonitor = MonitorChoice.Choose(monitors, settings.MonitorId)?.Id;
         MonitorBox.SelectedValue = _shownMonitor;
         LanguageBox.ItemsSource = _general.Languages.Select(l => new Choice(l.Code, l.Name))
-            .Prepend(new Choice(LikeWindows, Texts.Get("general.language_automatic")))
+            .Prepend(new Choice(LikeWindows, Texts.Get("general.same_as_windows")))
             .ToList();
         _shownLanguage = _general.Languages.FirstOrDefault(l => Languages.AreSame(l.Code, settings.Language))?.Code ?? LikeWindows;
         LanguageBox.SelectedValue = _shownLanguage;
+        ThemeBox.ItemsSource = new[]
+        {
+            new Choice(LikeWindows, Texts.Get("general.same_as_windows")),
+            new Choice(nameof(Theme.Light), Texts.Get("general.theme_light")),
+            new Choice(nameof(Theme.Dark), Texts.Get("general.theme_dark"))
+        };
+        ThemeBox.SelectedValue = settings.Theme?.ToString() ?? LikeWindows;
         ColumnsBox.Text = settings.Columns.ToString();
         IntervalBox.Text = settings.MeterIntervalSeconds.ToString();
         StartupBox.IsChecked = settings.StartWithWindows;
@@ -49,7 +56,8 @@ public partial class GeneralTab : UserControl, ITab
         MeterIntervalSeconds = Number(IntervalBox),
         StartWithWindows = StartupBox.IsChecked == true,
         CloseStoreWindow = CloseStoreBox.IsChecked == true,
-        Language = GeneralController.ChoiceToSave(_general.Get().Language, _shownLanguage, LanguageBox.SelectedValue as string) is { Length: > 0 } language ? language : null
+        Language = GeneralController.ChoiceToSave(_general.Get().Language, _shownLanguage, LanguageBox.SelectedValue as string) is { Length: > 0 } language ? language : null,
+        Theme = Enum.TryParse<Theme>(ThemeBox.SelectedValue as string, out var theme) ? theme : null
     }));
 
     private void OnRestore(object sender, RoutedEventArgs e) => Show(_general.Restore());

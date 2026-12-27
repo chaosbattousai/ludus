@@ -65,6 +65,7 @@ Windows may warn that it does not know the program, because it is not signed. Ch
 | Add a folder with games | **Settings**, **Folders**, **Add** |
 | Change the monitor or the columns | **Settings**, **General** |
 | Change the language | **Settings**, **General**, **Language**, **Save**. Without a choice, it uses the one of Windows |
+| Change the colors | **Settings**, **General**, **Theme**: light, dark or the one of Windows |
 | Make it start with Windows | **Settings**, **General**, **Start with Windows**, **Save** |
 
 New and deleted games are noticed when the bar starts and each time the drawer opens.

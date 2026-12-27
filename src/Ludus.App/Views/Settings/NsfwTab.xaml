@@ -26,6 +26,6 @@
       <CheckBox x:Name="MarkBox" Content="{views:Text pin.mark_adult}" Margin="0,0,0,12"/>
       <Button Content="{views:Text common.save}" Click="OnSaveLimits" MinWidth="110" HorizontalAlignment="Left"/>
     </StackPanel>
-    <TextBlock x:Name="ErrorText" Foreground="#FF99A4" TextWrapping="Wrap" Margin="0,12,0,0"/>
+    <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Ludus.Error}" TextWrapping="Wrap" Margin="0,12,0,0"/>
   </StackPanel>
 </UserControl>

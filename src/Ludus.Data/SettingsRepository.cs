@@ -20,7 +20,8 @@ public class SettingsRepository(Database database) : ISettingsRepository
                 pin_wait_seconds = $pinWaitSeconds,
                 mark_adult = $markAdult,
                 close_store_window = $closeStoreWindow,
-                language = $language
+                language = $language,
+                theme = $theme
             """,
             ("$monitorId", settings.MonitorId),
             ("$columns", settings.Columns),
@@ -30,16 +31,21 @@ public class SettingsRepository(Database database) : ISettingsRepository
             ("$pinWaitSeconds", settings.PinWaitSeconds),
             ("$markAdult", settings.MarkAdult),
             ("$closeStoreWindow", settings.CloseStoreWindow),
-            ("$language", settings.Language));
+            ("$language", settings.Language),
+            ("$theme", settings.Theme?.ToString().ToLowerInvariant()));
 
     private AppSettings Read(string table) =>
         database.Query(
             $"""
             SELECT monitor_id, columns, meter_interval_seconds, start_with_windows, max_pin_attempts, pin_wait_seconds,
-                   mark_adult, close_store_window, language
+                   mark_adult, close_store_window, language, theme
             FROM {table}
             """,
             r => new AppSettings(
                 Database.ToNullableText(r, 0), r.GetInt32(1), r.GetInt32(2), r.GetBoolean(3), r.GetInt32(4), r.GetInt32(5),
-                r.GetBoolean(6), r.GetBoolean(7)) { Language = Database.ToNullableText(r, 8) }).Single();
+                r.GetBoolean(6), r.GetBoolean(7)) 
+            {
+                Language = Database.ToNullableText(r, 8),
+                Theme = Database.ToNullableText(r, 9) is { } theme ? Enum.Parse<Theme>(theme, ignoreCase: true) : null
+            }).Single();
 }

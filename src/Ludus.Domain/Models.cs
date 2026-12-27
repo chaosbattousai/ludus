@@ -58,6 +58,9 @@ public record AppSettings(
 {
     /// <summary>The code of the language that the user chose, or null to follow Windows.</summary>
     public string? Language { get; init; }
+
+    /// <summary>The one that the user chose, or null to follow Windows.</summary>
+    public Theme? Theme { get; init; }
 }
 
 /// <summary>Part of the file name of programs that never start a game, such as installers.</summary>

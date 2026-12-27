@@ -24,7 +24,7 @@ public partial class GameForm : Window
     /// <param name="closesWhenLeft">For a NSFW game opened from the drawer, which locks as soon as it is left too.</param>
     public GameForm(GamesController games, GameDraft draft, Game? game, bool closesWhenLeft = false)
     {
-        DarkTheme.Apply(this);
+        Palette.Dress(this);
         InitializeComponent();
         (_games, _draft, _closesWhenLeft) = (games, draft, closesWhenLeft);
         NameBox.Text = draft.Name;

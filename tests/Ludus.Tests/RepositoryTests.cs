@@ -161,7 +161,7 @@ public sealed class RepositoryTests : IDisposable
         Assert.Equal(fps with { IsEnabled = false, Position = 0 }, meters.List()[0]);
 
         var settings = new SettingsRepository(_temp.Database);
-        var changed = new AppSettings(@"\\?\DISPLAY#HKC", 4, 5, true, 3, 90, false, false) { Language = "en" };
+        var changed = new AppSettings(@"\\?\DISPLAY#HKC", 4, 5, true, 3, 90, false, false) { Language = "en", Theme = Theme.Light };
         settings.Save(changed);
         Assert.Equal(changed, settings.Get());
         Assert.Equal(FakeSettings.Seed, settings.GetDefaults());
