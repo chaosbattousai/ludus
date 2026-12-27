@@ -176,7 +176,13 @@ public partial class App : Application
             var nsfwLock = new NsfwLock(pins, settings, TimeProvider.System);
             var meterSettings = new MetersController(meters);
             var general = new GeneralController(settings, nsfwLock, startup, _languages);
-            general.Changed += () => Speak(settings.Get().Language);
+            general.Changed += () =>
+            {
+                var before = Texts.Get("language.steam");
+                Speak(settings.Get().Language);
+                // The names of the tags of Steam come with it.
+                if (Texts.Get("language.steam") != before) drawer.Start();
+            };
             general.Changed += () => Paint(settings.Get().Theme);
             meterSettings.Changed += controller.ApplySettings;
             general.Changed += controller.ApplySettings;

@@ -29,8 +29,8 @@ public class TagsController(ITagRepository tags, IGameRepository games, ISetting
 
         if (all.FirstOrDefault(t => t.Id == id) is { } known)
         {
-            // Without a name of its own, a tag of the program follows the language.
-            var followsLanguage = known is { Code: not null, Name: "" } && clean == known.Title;
+            // With the name that the program gives it, a tag follows the language.
+            var followsLanguage = known.Code is not null && clean == (known with { Name = "" }).Title;
             tags.Update(known with { Name = followsLanguage ? "" : clean, SteamTagIds = steamTagIds });
         }
         else tags.Add(new Tag(0, null, clean, steamTagIds));

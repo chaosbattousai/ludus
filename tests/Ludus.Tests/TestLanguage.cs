@@ -8,9 +8,12 @@ namespace Ludus.Tests;
 internal static class TestLanguage
 {
     [ModuleInitializer]
-    public static void Use()
+    public static void Use() => Speak("es");
+
+    /// <summary>Only for a test of <see cref="LanguageChangeTests"/>: every other one reads the same texts.</summary>
+    public static void Speak(string code)
     {
         var languages = new LanguageFiles("", ex => throw ex).List();
-        Texts.Current.Use(languages.Single(l => l.Code == "es"), languages.Single(l => l.Code == Languages.Fallback));
+        Texts.Current.Use(languages.Single(l => l.Code == code), languages.Single(l => l.Code == Languages.Fallback));
     }
 }

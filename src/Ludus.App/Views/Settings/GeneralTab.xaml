@@ -4,7 +4,7 @@
              xmlns:views="clr-namespace:Ludus.App.Views">
   <!-- One more field than the lowest window has height for. -->
   <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel Margin="4,16,0,0" Width="360" HorizontalAlignment="Left">
+    <StackPanel Margin="4,16,0,0" Width="360" HorizontalAlignment="Left" PreviewMouseWheel="OnWheel">
       <TextBlock Text="{views:Text general.monitor}"/>
       <ComboBox x:Name="MonitorBox" Margin="0,4,0,12" DisplayMemberPath="Name" SelectedValuePath="Id" HorizontalAlignment="Stretch" AutomationProperties.Name="{views:Text general.monitor}"/>
       <TextBlock Text="{views:Text general.language}"/>

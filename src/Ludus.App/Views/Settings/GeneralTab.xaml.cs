@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Ludus.App.Controllers;
 using Ludus.App.Interop;
 using Ludus.Domain;
@@ -63,6 +64,14 @@ public partial class GeneralTab : UserControl, ITab
     }));
 
     private void OnRestore(object sender, RoutedEventArgs e) => Show(_general.Restore());
+
+    /// <summary>A closed list would change what is chosen while the user only wants to move down the tab.</summary>
+    private void OnWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (e.Source is not ComboBox { IsDropDownOpen: false }) return;
+        e.Handled = true;
+        ((UIElement)sender).RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent });
+    }
 
     private void Show(string? error)
     {

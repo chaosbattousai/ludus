@@ -83,7 +83,13 @@ public class DrawerControllerTests
         public void ShowTagsOf(Game game, IReadOnlyList<DrawerTag> tags) => Menu = [.. tags];
         public void ShowTagError(string message) => TagError = message;
         public void CloseTagName() => TagNamesClosed++;
-        public void CloseMenus() => MenuClosed?.Invoke();
+        public int MenusClosed { get; private set; }
+        public void CloseMenus()
+        {
+            MenusClosed++;
+            MenuClosed?.Invoke();
+        }
+
         public void AskPin(PinPrompt prompt) => (Prompt, PinError) = (prompt, null);
         public void ShowPinError(string message) => PinError = message;
         public void ShowNsfwState(bool isOn) => (NsfwOn, Prompt) = (isOn, null);
@@ -830,8 +836,10 @@ public class DrawerControllerTests
         _games.Modify(2, g => g with { IsNsfw = true });
         _sync.OnChange!();
         Assert.Equal(["Alpha"], _view.Names);
+        Assert.Equal(1, _view.MenusClosed);
         _sync.End();
         Assert.Equal(["Alpha"], _view.Names);
+        Assert.Equal(1, _view.MenusClosed);
     }
 
     [Fact]

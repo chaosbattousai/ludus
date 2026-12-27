@@ -15,6 +15,10 @@ public partial class TagsTab : UserControl, ILibraryTab
 
     /// <summary>The tag that the form was filled with, or null for a new one.</summary>
     private Tag? _shown;
+
+    // As they were drawn: the title of a tag changes with the language.
+    private string _shownTitle = "";
+    private IReadOnlyList<(long, string, string)> _stamps = [];
     private bool _reading;
 
     public TagsTab(TagsController tags)
@@ -35,7 +39,9 @@ public partial class TagsTab : UserControl, ILibraryTab
         }
 
         var tags = _tags.List();
-        if (tags.Select(Stamp).SequenceEqual(Rows.Items.Cast<Tag>().Select(Stamp))) return;
+        var stamps = tags.Select(t => (t.Id, t.Title, string.Join(',', t.SteamTagIds))).ToList();
+        if (stamps.SequenceEqual(_stamps)) return;
+        _stamps = stamps;
         var selected = tags.FirstOrDefault(t => t.Id == Selected?.Id);
         _reading = true;
         Rows.ItemsSource = tags;
@@ -46,17 +52,15 @@ public partial class TagsTab : UserControl, ILibraryTab
         else
         {
             // A name that nobody touched is read again: it may be in another language now.
-            if (NameBox.Text == _shown.Title) NameBox.Text = selected.Title;
-            _shown = selected;
+            if (NameBox.Text == _shownTitle) NameBox.Text = selected.Title;
+            (_shown, _shownTitle) = (selected, selected.Title);
         }
-
-        static (long, string, string) Stamp(Tag tag) => (tag.Id, tag.Title, string.Join(',', tag.SteamTagIds));
     }
 
     private void ShowForm(Tag? tag)
     {
-        _shown = tag;
-        NameBox.Text = tag?.Title ?? "";
+        (_shown, _shownTitle) = (tag, tag?.Title ?? "");
+        NameBox.Text = _shownTitle;
         _checked.Clear();
         _checked.UnionWith(tag?.SteamTagIds ?? []);
         EditButton.IsEnabled = DeleteButton.IsEnabled = tag is not null;

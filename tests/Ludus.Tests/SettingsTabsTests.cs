@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using Ludus.App;
 using Ludus.App.Controllers;
@@ -162,6 +163,23 @@ public class SettingsTabsTests
         tab.Reload();
         Lay(tab);
         Assert.InRange(Boxes(tab.SteamRows).Count(), 1, 100);
+    });
+
+    [Fact]
+    public void The_wheel_over_a_closed_list_moves_the_tab_and_not_what_is_chosen() => OnScreenThread.Run(() =>
+    {
+        var settings = new FakeSettings();
+        var startup = new StartupRegistration(@"C:\Ludus\Ludus.exe", @"Software\Ludus.Tests." + Guid.NewGuid().ToString("N"));
+        var tab = new GeneralTab(new GeneralController(settings, new NsfwLock(new FakePins(), settings, TimeProvider.System), startup, []));
+        tab.Reload();
+        tab.Measure(new Size(400, 200));
+        tab.Arrange(new Rect(0, 0, 400, 200));
+        tab.UpdateLayout();
+        var wheel = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = UIElement.PreviewMouseWheelEvent };
+        tab.ThemeBox.RaiseEvent(wheel);
+        tab.UpdateLayout();
+        Assert.True(wheel.Handled);
+        Assert.True(((ScrollViewer)tab.Content).VerticalOffset > 0);
     });
 
     [Fact]
