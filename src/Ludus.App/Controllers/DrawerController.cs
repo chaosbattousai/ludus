@@ -25,6 +25,9 @@ public class DrawerController
     private IReadOnlyList<LibraryFolder> _knownFolders = [];
     private IReadOnlyList<DrawerItem> _shown = [];
     private int _shownTotal;
+    private DrawerTools? _shownTools;
+    private bool _onlyFavorites;
+    private long? _picked;
     private string? _newPin;
     private int _run;
 
@@ -42,6 +45,14 @@ public class DrawerController
         drawer.HideRequested += game => Change(game, g => g with { IsHidden = true });
         drawer.MarkRequested += ToggleMark;
         drawer.EditRequested += Edit;
+        drawer.FavoriteRequested += game => Change(game, g => g with { IsFavorite = !game.IsFavorite });
+        drawer.FavoritesFilterRequested += () =>
+        {
+            _onlyFavorites = !_onlyFavorites;
+            Draw();
+        };
+        drawer.OrderRequested += Sort;
+        drawer.RandomRequested += Pick;
         drawer.NsfwRequested += AskPin;
         drawer.NsfwDismissed += Lock;
         drawer.PinEntered += EnterPin;
@@ -69,6 +80,7 @@ public class DrawerController
 
         if (_drawer.JustLostFocus) return;
         Load();
+        _drawer.ShowTools(Tools(Filter("")));
         _drawer.Open(_barArea(), _settings.Get().Columns, Filter("").Count);
         Draw(always: true);
         // The one in progress also draws when it ends, whether or not the drawer was closed in between.
@@ -115,8 +127,13 @@ public class DrawerController
 
     private void Load() => (_known, _knownPlatforms, _knownFolders) = (_games.List(), _platforms.List(), _folders.List());
 
-    private IReadOnlyList<Game> Filter(string query) =>
-        GameFilter.ForDrawer(_known, _knownPlatforms, _knownFolders, query, _lock.IsOpen);
+    private IReadOnlyList<Game> Filter(string query, bool onlyFavorites = false) =>
+        GameFilter.ForDrawer(_known, _knownPlatforms, _knownFolders, query, _lock.IsOpen, _settings.Get().Order, onlyFavorites);
+
+    private DrawerTools Tools(IReadOnlyList<Game> all) => new(all.Any(g => g.IsFavorite), _onlyFavorites, _settings.Get().Order);
+
+    private DrawerItem ToItem(Game game) => new(
+        game, _knownPlatforms.First(p => p.Id == game.PlatformId).Code, game.CoverFile is { } file ? _coverPath(file) : null);
 
     private void Draw() => Draw(always: true);
 
@@ -124,14 +141,32 @@ public class DrawerController
     private void Draw(bool always)
     {
         if (!_drawer.IsOpen) return;
-        var codes = _knownPlatforms.ToDictionary(p => p.Id, p => p.Code);
-        var items = Filter(_drawer.Query)
-            .Select(g => new DrawerItem(g, codes[g.PlatformId], g.CoverFile is { } file ? _coverPath(file) : null))
-            .ToList();
-        var total = Filter("").Count;
-        if (!always && total == _shownTotal && items.SequenceEqual(_shown)) return;
-        (_shown, _shownTotal) = (items, total);
-        _drawer.ShowGames(items, total);
+        var all = Filter("");
+        // Without favorites the filter has no button to take it off.
+        _onlyFavorites &= all.Any(g => g.IsFavorite);
+        var tools = Tools(all);
+        var items = Filter(_drawer.Query, _onlyFavorites).Select(ToItem).ToList();
+        if (!always && all.Count == _shownTotal && tools == _shownTools && items.SequenceEqual(_shown)) return;
+        (_shown, _shownTotal, _shownTools) = (items, all.Count, tools);
+        _drawer.ShowTools(tools);
+        _drawer.ShowGames(items, all.Count);
+    }
+
+    private void Sort(GameOrder order)
+    {
+        _settings.Save(_settings.Get() with { Order = order });
+        Draw();
+    }
+
+    /// <summary>One of the games being shown, and not the same twice in a row.</summary>
+    private void Pick()
+    {
+        var others = _shown.Where(i => i.Game.Id != _picked).ToList();
+        var choices = others.Count > 0 ? others : _shown;
+        if (choices.Count == 0) return;
+        var item = choices[Random.Shared.Next(choices.Count)];
+        _picked = item.Game.Id;
+        _drawer.ShowPick(item);
     }
 
     private void Launch(Game game)
@@ -228,5 +263,7 @@ public class DrawerController
         _lock.Close();
         _newPin = null;
         _shown = [];
+        _onlyFavorites = false;
+        _picked = null;
     }
 }

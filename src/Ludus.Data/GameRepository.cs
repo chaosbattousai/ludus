@@ -9,7 +9,7 @@ public class GameRepository(Database database) : IGameRepository
         """
         SELECT id, platform_id, library_folder_id, external_id, name, is_name_custom, launch_target, launch_arguments,
                cover_file, is_cover_custom, store_attempted_at, last_played_at, is_installed, is_hidden, is_nsfw,
-               is_nsfw_decided, is_detected, is_target_custom, program_searched_at, folder_name
+               is_nsfw_decided, is_detected, is_target_custom, program_searched_at, folder_name, is_favorite
         FROM games
         """;
 
@@ -26,11 +26,11 @@ public class GameRepository(Database database) : IGameRepository
             INSERT INTO games (
                 platform_id, library_folder_id, external_id, name, is_name_custom, launch_target, launch_arguments,
                 cover_file, is_cover_custom, store_attempted_at, last_played_at, is_installed, is_hidden, is_nsfw,
-                is_nsfw_decided, is_detected, is_target_custom, program_searched_at, folder_name)
+                is_nsfw_decided, is_detected, is_target_custom, program_searched_at, folder_name, is_favorite)
             VALUES (
                 $platformId, $libraryFolderId, $externalId, $name, $isNameCustom, $launchTarget, $launchArguments,
                 $coverFile, $isCoverCustom, $storeAttemptedAt, $lastPlayed, $isInstalled, $isHidden, $isNsfw,
-                $isNsfwDecided, $isDetected, $isTargetCustom, $programSearchedAt, $folderName)
+                $isNsfwDecided, $isDetected, $isTargetCustom, $programSearchedAt, $folderName, $isFavorite)
             RETURNING id
             """,
             r => r.GetInt64(0),
@@ -75,7 +75,8 @@ public class GameRepository(Database database) : IGameRepository
                 is_detected = $isDetected,
                 is_target_custom = $isTargetCustom,
                 program_searched_at = $programSearchedAt,
-                folder_name = $folderName
+                folder_name = $folderName,
+                is_favorite = $isFavorite
             WHERE id = $id
             """,
             [("$id", game.Id), .. Parameters(game)]);
@@ -102,7 +103,8 @@ public class GameRepository(Database database) : IGameRepository
         ("$isDetected", g.IsDetected),
         ("$isTargetCustom", g.IsTargetCustom),
         ("$programSearchedAt", Database.ToText(g.ProgramSearchedAt)),
-        ("$folderName", g.FolderName)
+        ("$folderName", g.FolderName),
+        ("$isFavorite", g.IsFavorite)
     ];
 
     private static Game Map(SqliteDataReader r) => new(
@@ -126,6 +128,7 @@ public class GameRepository(Database database) : IGameRepository
         r.GetBoolean(17),
         Database.ToDateTime(r, 18))
     {
-        FolderName = Database.ToNullableText(r, 19)
+        FolderName = Database.ToNullableText(r, 19),
+        IsFavorite = r.GetBoolean(20)
     };
 }

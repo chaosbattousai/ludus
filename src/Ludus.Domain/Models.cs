@@ -39,10 +39,15 @@ public record Game(
 {
     /// <summary>The folder of the game when its store names it apart: the online store may know it by that name.</summary>
     public string? FolderName { get; init; }
+
+    public bool IsFavorite { get; init; }
 }
 
 /// <summary>One group of the bar: cpu, gpu, ram or fps.</summary>
 public record Meter(long Id, string Code, bool IsEnabled, int Position);
+
+/// <summary>How the drawer orders its games. Favorites always go first.</summary>
+public enum GameOrder { LastPlayed, Name }
 
 /// <param name="MarkAdult">Whether new games that Steam labels as adult only are marked NSFW.</param>
 /// <param name="CloseStoreWindow">Whether the window that a store opens when a game ends is closed.</param>
@@ -61,6 +66,8 @@ public record AppSettings(
 
     /// <summary>The one that the user chose, or null to follow Windows.</summary>
     public Theme? Theme { get; init; }
+
+    public GameOrder Order { get; init; }
 }
 
 /// <summary>Part of the file name of programs that never start a game, such as installers.</summary>

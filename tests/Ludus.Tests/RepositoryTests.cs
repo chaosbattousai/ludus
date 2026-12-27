@@ -161,10 +161,20 @@ public sealed class RepositoryTests : IDisposable
         Assert.Equal(fps with { IsEnabled = false, Position = 0 }, meters.List()[0]);
 
         var settings = new SettingsRepository(_temp.Database);
-        var changed = new AppSettings(@"\\?\DISPLAY#HKC", 4, 5, true, 3, 90, false, false) { Language = "en", Theme = Theme.Light };
+        var changed = new AppSettings(@"\\?\DISPLAY#HKC", 4, 5, true, 3, 90, false, false) { Language = "en", Theme = Theme.Light, Order = GameOrder.Name };
         settings.Save(changed);
         Assert.Equal(changed, settings.Get());
         Assert.Equal(FakeSettings.Seed, settings.GetDefaults());
+    }
+
+    [Fact]
+    public void A_favorite_is_kept()
+    {
+        var games = new GameRepository(_temp.Database);
+        var id = games.Add(Make.ManualGame(0, "A") with { IsFavorite = true });
+        Assert.True(games.Get(id)!.IsFavorite);
+        games.Modify(id, g => g with { IsFavorite = false });
+        Assert.False(games.Get(id)!.IsFavorite);
     }
 
     [Fact]

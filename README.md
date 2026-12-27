@@ -60,6 +60,9 @@ Windows may warn that it does not know the program, because it is not signed. Ch
 | --- | --- |
 | Open or close the drawer | Click the gamepad. Escape and a click outside close it too |
 | Start a game | Click its cover |
+| Keep a game at the top | Right-click its cover: **Add to favorites**. With favorites, the drawer has a filter for them |
+| Change the order | The button next to the search: **Last session** or **Name** |
+| Not know what to play | The crossed arrows next to the search: a random game among the ones being shown |
 | Hide, mark as NSFW or edit a game | Right-click its cover: **Hide**, **Mark as NSFW**, **Edit** |
 | Open the settings, see the version or exit | Right-click the bar: **Settings**, **About**, **Exit** |
 | Add a folder with games | **Settings**, **Folders**, **Add** |

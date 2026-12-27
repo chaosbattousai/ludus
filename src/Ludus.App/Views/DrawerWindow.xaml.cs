@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -12,13 +13,14 @@ namespace Ludus.App.Views;
 
 public partial class DrawerWindow : Window, IDrawerView
 {
-    private const double CoverRatio = 215.0 / 460, TileMargin = 14, PanelEdge = 20, ScrollBarWidth = 6, HeaderHeight = 52;
+    private const double CoverRatio = 215.0 / 460, TileMargin = 14, PanelEdge = 20, ScrollBarWidth = 6, HeaderHeight = 52, FiltersHeight = 40;
 
     private readonly Dictionary<string, ImageSource?> _covers = [];
     private CancellationTokenSource _loading = new();
     private PixelRect _bar;
     private int _screenBottom, _columns, _coverPixels;
     private double _tileHeight, _scale;
+    private Game? _pick;
     private int _framesToReveal;
     private TimeSpan _lastFrame;
     private long _lostFocusAt = long.MinValue / 2;
@@ -29,6 +31,10 @@ public partial class DrawerWindow : Window, IDrawerView
     public event Action<Game>? HideRequested;
     public event Action<Game>? MarkRequested;
     public event Action<Game>? EditRequested;
+    public event Action<Game>? FavoriteRequested;
+    public event Action? FavoritesFilterRequested;
+    public event Action<GameOrder>? OrderRequested;
+    public event Action? RandomRequested;
     public event Action? QueryChanged;
     public event Action? NsfwRequested;
     public event Action? NsfwDismissed;
@@ -57,6 +63,7 @@ public partial class DrawerWindow : Window, IDrawerView
         _tileHeight = Math.Ceiling(tileWidth * CoverRatio * _scale) / _scale;
         _coverPixels = (int)Math.Ceiling(tileWidth * _scale);
         Tiles.Tag = columns;
+        (PickFace.Width, PickFace.Height) = (tileWidth, _tileHeight);
 
         var height = HeightFor(total);
         Slide.BeginAnimation(TranslateTransform.YProperty, null);
@@ -105,6 +112,42 @@ public partial class DrawerWindow : Window, IDrawerView
         _ = LoadCovers(tiles);
     }
 
+    public void ShowTools(DrawerTools tools)
+    {
+        FiltersRow.Visibility = tools.HasFavorites ? Visibility.Visible : Visibility.Collapsed;
+        FavoritesFilter.IsChecked = tools.OnlyFavorites;
+        OrderText.Text = tools.Order == GameOrder.Name ? Texts.Get("drawer.order_name") : Texts.Get("drawer.order_last_played");
+    }
+
+    public void ShowPick(DrawerItem item)
+    {
+        _pick = item.Game;
+        PickName.Text = item.Game.Name;
+        PickCover.ImageSource = null;
+        // Hidden and not collapsed: it keeps its place in the list.
+        Scroller.Visibility = Visibility.Hidden;
+        PickPanel.Visibility = Visibility.Visible;
+        PlayButton.Focus();
+        if (item.CoverPath is { } path) _ = ShowPickCover(item.Game, path);
+    }
+
+    private async Task ShowPickCover(Game game, string path)
+    {
+        if (!_covers.TryGetValue(path, out var cover)) cover = await Task.Run(() => CoverImage.Load(path, _coverPixels));
+        if (_pick == game) PickCover.ImageSource = cover;
+    }
+
+    private void HidePick()
+    {
+        if (_pick is null) return;
+        _pick = null;
+        PickName.Text = "";
+        PickCover.ImageSource = null;
+        PickPanel.Visibility = Visibility.Collapsed;
+        Scroller.Visibility = Visibility.Visible;
+        SearchBox.Focus();
+    }
+
     public void AskPin(PinPrompt prompt)
     {
         PinLabel.Text = prompt switch { PinPrompt.New => Texts.Get("pin.new"), PinPrompt.Repeat => Texts.Get("pin.repeat"), _ => "PIN" };
@@ -122,6 +165,7 @@ public partial class DrawerWindow : Window, IDrawerView
 
     public void ShowNsfwState(bool isOn)
     {
+        HidePick();
         PinPanel.Visibility = Visibility.Collapsed;
         PinBox.Clear();
         NsfwSwitch.IsChecked = isOn;
@@ -161,6 +205,7 @@ public partial class DrawerWindow : Window, IDrawerView
         base.OnPreviewKeyDown(e);
         if (e.Key != Key.Escape) return;
         if (PinPanel.IsVisible) ShowNsfwState(false);
+        else if (_pick is not null) HidePick();
         else Dismiss();
         e.Handled = true;
     }
@@ -168,8 +213,9 @@ public partial class DrawerWindow : Window, IDrawerView
     /// <summary>As tall as the games need, up to the bottom of the screen.</summary>
     private double HeightFor(int total)
     {
+        var filters = FiltersRow.Visibility == Visibility.Visible ? FiltersHeight : 0;
         var rows = Math.Max(1, (total + _columns - 1) / _columns);
-        return Math.Min(rows * (_tileHeight + TileMargin) + PanelEdge + HeaderHeight, (_screenBottom - _bar.Bottom) / _scale);
+        return Math.Min(rows * (_tileHeight + TileMargin) + PanelEdge + HeaderHeight + filters, (_screenBottom - _bar.Bottom) / _scale);
     }
 
     private void Resize(double height) =>
@@ -194,6 +240,7 @@ public partial class DrawerWindow : Window, IDrawerView
     private void OnQuery(object sender, TextChangedEventArgs e)
     {
         if (!IsVisible) return;
+        HidePick();
         Scroller.ScrollToTop();
         QueryChanged?.Invoke();
     }
@@ -221,6 +268,39 @@ public partial class DrawerWindow : Window, IDrawerView
     }
 
     private void OnGame(object sender, RoutedEventArgs e) => GameChosen?.Invoke(GameOf(sender));
+
+    private void OnPlayPick(object sender, RoutedEventArgs e)
+    {
+        if (_pick is { } game) GameChosen?.Invoke(game);
+    }
+
+    private void OnRandom(object sender, RoutedEventArgs e) => RandomRequested?.Invoke();
+
+    private void OnFavoritesFilter(object sender, RoutedEventArgs e)
+    {
+        HidePick();
+        Scroller.ScrollToTop();
+        FavoritesFilterRequested?.Invoke();
+    }
+
+    private void OnOrderMenu(object sender, RoutedEventArgs e)
+    {
+        var menu = OrderButton.ContextMenu!;
+        (menu.PlacementTarget, menu.Placement, menu.IsOpen) = (OrderButton, PlacementMode.Bottom, true);
+    }
+
+    private void OnOrderByLastPlayed(object sender, RoutedEventArgs e) => Sort(GameOrder.LastPlayed);
+
+    private void OnOrderByName(object sender, RoutedEventArgs e) => Sort(GameOrder.Name);
+
+    private void Sort(GameOrder order)
+    {
+        HidePick();
+        Scroller.ScrollToTop();
+        OrderRequested?.Invoke(order);
+    }
+
+    private void OnFavorite(object sender, RoutedEventArgs e) => FavoriteRequested?.Invoke(GameOf(sender));
 
     private void OnHide(object sender, RoutedEventArgs e) => HideRequested?.Invoke(GameOf(sender));
 

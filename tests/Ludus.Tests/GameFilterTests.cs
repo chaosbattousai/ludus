@@ -73,6 +73,32 @@ public class GameFilterTests
     }
 
     [Fact]
+    public void Favorites_go_first_in_every_order()
+    {
+        Game[] games =
+        [
+            SeenGame(1, "A", played: new DateTime(2025, 1, 1)), SeenGame(2, "B", played: new DateTime(2026, 1, 1)),
+            SeenGame(3, "C") with { IsFavorite = true }, SeenGame(4, "D", played: new DateTime(2024, 1, 1)) with { IsFavorite = true }
+        ];
+        Assert.Equal(["D", "C", "B", "A"], Ordered(GameOrder.LastPlayed));
+        Assert.Equal(["C", "D", "A", "B"], Ordered(GameOrder.Name));
+
+        string[] Ordered(GameOrder order) =>
+            [.. GameFilter.ForDrawer(games, Platforms, Folders, "", false, order).Select(g => g.Name)];
+    }
+
+    [Fact]
+    public void Only_favorites_follows_the_other_rules_too()
+    {
+        Game[] games =
+        [
+            SeenGame(1, "A"), SeenGame(2, "B") with { IsFavorite = true }, SeenGame(3, "C", hidden: true) with { IsFavorite = true },
+            SeenGame(4, "D", nsfw: true) with { IsFavorite = true }
+        ];
+        Assert.Equal("B", Assert.Single(GameFilter.ForDrawer(games, Platforms, Folders, "", false, onlyFavorites: true)).Name);
+    }
+
+    [Fact]
     public void Settings_list_waits_too_for_the_answer_of_the_store_while_locked()
     {
         Game[] games = [Make.SteamGame(1, "New")];

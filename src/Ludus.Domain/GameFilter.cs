@@ -11,17 +11,21 @@ public static class GameFilter
         IReadOnlyList<Platform> platforms,
         IReadOnlyList<LibraryFolder> folders,
         string query,
-        bool showNsfw)
+        bool showNsfw,
+        GameOrder order = GameOrder.LastPlayed,
+        bool onlyFavorites = false)
     {
         var text = query.Trim();
         var enabledPlatforms = platforms.Where(p => p.IsEnabled).Select(p => p.Id).ToHashSet();
         var disabledFolders = folders.Where(f => !f.IsEnabled).Select(f => f.Id).ToHashSet();
-        return games
+        var listed = games
             .Where(g => g.IsInstalled && !g.IsHidden && g.IsNsfw == showNsfw && !IsMarkPending(g))
             .Where(g => enabledPlatforms.Contains(g.PlatformId))
             .Where(g => g.LibraryFolderId is not { } folder || !disabledFolders.Contains(folder))
+            .Where(g => g.IsFavorite || !onlyFavorites)
             .Where(g => Matches(g.Name, text))
-            .OrderByDescending(g => g.LastPlayed)
+            .OrderByDescending(g => g.IsFavorite);
+        return (order == GameOrder.Name ? listed : listed.ThenByDescending(g => g.LastPlayed))
             .ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }

@@ -4,6 +4,11 @@ namespace Ludus.Data;
 
 public class SettingsRepository(Database database) : ISettingsRepository
 {
+    private static readonly IReadOnlyDictionary<GameOrder, string> Orders = new Dictionary<GameOrder, string>
+    {
+        [GameOrder.LastPlayed] = "last_played", [GameOrder.Name] = "name"
+    };
+
     public AppSettings Get() => Read("settings");
 
     public AppSettings GetDefaults() => Read("setting_defaults");
@@ -21,7 +26,8 @@ public class SettingsRepository(Database database) : ISettingsRepository
                 mark_adult = $markAdult,
                 close_store_window = $closeStoreWindow,
                 language = $language,
-                theme = $theme
+                theme = $theme,
+                game_order = $gameOrder
             """,
             ("$monitorId", settings.MonitorId),
             ("$columns", settings.Columns),
@@ -32,13 +38,14 @@ public class SettingsRepository(Database database) : ISettingsRepository
             ("$markAdult", settings.MarkAdult),
             ("$closeStoreWindow", settings.CloseStoreWindow),
             ("$language", settings.Language),
-            ("$theme", settings.Theme?.ToString().ToLowerInvariant()));
+            ("$theme", settings.Theme?.ToString().ToLowerInvariant()),
+            ("$gameOrder", Orders[settings.Order]));
 
     private AppSettings Read(string table) =>
         database.Query(
             $"""
             SELECT monitor_id, columns, meter_interval_seconds, start_with_windows, max_pin_attempts, pin_wait_seconds,
-                   mark_adult, close_store_window, language, theme
+                   mark_adult, close_store_window, language, theme, game_order
             FROM {table}
             """,
             r => new AppSettings(
@@ -46,6 +53,7 @@ public class SettingsRepository(Database database) : ISettingsRepository
                 r.GetBoolean(6), r.GetBoolean(7)) 
             {
                 Language = Database.ToNullableText(r, 8),
-                Theme = Database.ToNullableText(r, 9) is { } theme ? Enum.Parse<Theme>(theme, ignoreCase: true) : null
+                Theme = Database.ToNullableText(r, 9) is { } theme ? Enum.Parse<Theme>(theme, ignoreCase: true) : null,
+                Order = Orders.First(o => o.Value == r.GetString(10)).Key
             }).Single();
 }

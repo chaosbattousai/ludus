@@ -50,6 +50,63 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <Style x:Key="Tool" TargetType="Button">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ludus.SecondaryText}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Face" CornerRadius="4" Background="Transparent" Padding="9,0">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource Ludus.Hover}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource Ludus.Pressed}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Filter" TargetType="ToggleButton">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ludus.Text}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="Face" CornerRadius="14" Background="{DynamicResource Ludus.Field}" BorderBrush="Transparent" BorderThickness="1.5" Padding="12,0">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource Ludus.Hover}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Ludus.Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="PickButton" TargetType="Button">
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="MinWidth" Value="110"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ludus.Text}"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Face" CornerRadius="4" Background="{DynamicResource Ludus.Field}" BorderBrush="{DynamicResource Ludus.Border}" BorderThickness="1.5" Padding="14,0">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Ludus.Accent}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Ludus.Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="GameTile" TargetType="Button">
       <Setter Property="Margin" Value="7"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -76,9 +133,15 @@
                   </Viewbox>
                 </Grid>
               </Border>
+              <Border x:Name="Star" Width="28" Height="28" CornerRadius="6" Background="#CC181818" Margin="8"
+                      HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
+                <TextBlock Text="&#xE735;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="#FFD45C" FontSize="15"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
               <Border x:Name="Ring" CornerRadius="8" BorderThickness="3" BorderBrush="Transparent"/>
             </Grid>
             <ControlTemplate.Triggers>
+              <DataTrigger Binding="{Binding IsFavorite}" Value="True"><Setter TargetName="Star" Property="Visibility" Value="Visible"/></DataTrigger>
               <DataTrigger Binding="{Binding PlatformCode}" Value="steam">
                 <Setter TargetName="Glyph" Property="Visibility" Value="Collapsed"/>
                 <Setter TargetName="Logo" Property="Visibility" Value="Visible"/>
@@ -126,6 +189,23 @@
                      BorderThickness="2" BorderBrush="Transparent" PreviewTextInput="OnPinText" PreviewKeyDown="OnPinKey"
                      AutomationProperties.Name="PIN"/>
       </StackPanel>
+      <Button x:Name="OrderButton" DockPanel.Dock="Right" Style="{StaticResource Tool}" Margin="4,0,0,0" Click="OnOrderMenu"
+              ToolTip="{views:Text drawer.order}" AutomationProperties.Name="{views:Text drawer.order}">
+        <Button.ContextMenu>
+          <ContextMenu>
+            <MenuItem Header="{views:Text drawer.order_last_played}" Click="OnOrderByLastPlayed"/>
+            <MenuItem Header="{views:Text drawer.order_name}" Click="OnOrderByName"/>
+          </ContextMenu>
+        </Button.ContextMenu>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="&#xE8CB;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,7,0"/>
+          <TextBlock x:Name="OrderText" FontSize="12" VerticalAlignment="Center"/>
+        </StackPanel>
+      </Button>
+      <Button x:Name="RandomButton" DockPanel.Dock="Right" Style="{StaticResource Tool}" Margin="8,0,0,0" Click="OnRandom"
+              ToolTip="{views:Text drawer.random}" AutomationProperties.Name="{views:Text drawer.random}">
+        <TextBlock Text="&#xE8B1;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"/>
+      </Button>
       <Border Background="{DynamicResource Ludus.Field}" CornerRadius="4" Height="32" VerticalAlignment="Center">
         <DockPanel>
           <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource Ludus.SecondaryText}" FontSize="15"
@@ -138,7 +218,28 @@
         </DockPanel>
       </Border>
     </DockPanel>
+    <StackPanel x:Name="FiltersRow" DockPanel.Dock="Top" Orientation="Horizontal" Height="40" Margin="7,0,13,0" Visibility="Collapsed">
+      <ToggleButton x:Name="FavoritesFilter" Style="{StaticResource Filter}" Click="OnFavoritesFilter" AutomationProperties.Name="{views:Text drawer.favorites}">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="&#xE735;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0"/>
+          <TextBlock Text="{views:Text drawer.favorites}" FontSize="12" VerticalAlignment="Center"/>
+        </StackPanel>
+      </ToggleButton>
+    </StackPanel>
     <Grid>
+    <StackPanel x:Name="PickPanel" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+      <Grid x:Name="PickFace">
+        <Border CornerRadius="8" Background="{DynamicResource Ludus.Tile}"/>
+        <Border CornerRadius="8"><Border.Background><ImageBrush x:Name="PickCover" Stretch="UniformToFill"/></Border.Background></Border>
+      </Grid>
+      <StackPanel VerticalAlignment="Center" Margin="24,0,0,0" Width="260">
+        <TextBlock x:Name="PickName" Foreground="{DynamicResource Ludus.Text}" FontSize="18" TextWrapping="Wrap" MaxHeight="75"/>
+        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+          <Button x:Name="PlayButton" Style="{StaticResource PickButton}" Content="{views:Text drawer.play}" Click="OnPlayPick" Margin="0,0,8,0"/>
+          <Button Style="{StaticResource PickButton}" Content="{views:Text drawer.another}" Click="OnRandom"/>
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
     <TextBlock x:Name="Empty" Text="{views:Text drawer.empty}" Foreground="{DynamicResource Ludus.SecondaryText}" FontSize="14" HorizontalAlignment="Center"
                Margin="0,40,0,0" Visibility="Collapsed"/>
     <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -150,6 +251,7 @@
                     AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Name}">
               <Button.ContextMenu>
                 <ContextMenu>
+                  <MenuItem Header="{Binding FavoriteText}" Click="OnFavorite"/>
                   <MenuItem Header="{views:Text drawer.hide}" Click="OnHide"/>
                   <MenuItem Header="{Binding MarkText}" Click="OnMark"/>
                   <MenuItem Header="{views:Text common.edit}" Click="OnEdit"/>

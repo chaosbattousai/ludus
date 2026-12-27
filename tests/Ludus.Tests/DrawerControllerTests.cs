@@ -12,6 +12,10 @@ public class DrawerControllerTests
         public event Action<Game>? HideRequested;
         public event Action<Game>? MarkRequested;
         public event Action<Game>? EditRequested;
+        public event Action<Game>? FavoriteRequested;
+        public event Action? FavoritesFilterRequested;
+        public event Action<GameOrder>? OrderRequested;
+        public event Action? RandomRequested;
         public event Action? QueryChanged;
         public event Action? NsfwRequested;
         public event Action? NsfwDismissed;
@@ -31,6 +35,8 @@ public class DrawerControllerTests
         public bool NsfwOn { get; private set; }
         public bool IsBusy { get; private set; }
         public List<string> Errors { get; } = [];
+        public DrawerTools? Tools { get; private set; }
+        public List<string> Picks { get; } = [];
 
         public void Open(PixelRect bar, int columns, int total)
         {
@@ -47,6 +53,8 @@ public class DrawerControllerTests
             Total = total;
         }
 
+        public void ShowTools(DrawerTools tools) => Tools = tools;
+        public void ShowPick(DrawerItem item) => Picks.Add(item.Game.Name);
         public void AskPin(PinPrompt prompt) => (Prompt, PinError) = (prompt, null);
         public void ShowPinError(string message) => PinError = message;
         public void ShowNsfwState(bool isOn) => (NsfwOn, Prompt) = (isOn, null);
@@ -69,6 +77,10 @@ public class DrawerControllerTests
         public void Hide(Game game) => HideRequested?.Invoke(game);
         public void Mark(Game game) => MarkRequested?.Invoke(game);
         public void Edit(Game game) => EditRequested?.Invoke(game);
+        public void Favorite(Game game) => FavoriteRequested?.Invoke(game);
+        public void FilterFavorites() => FavoritesFilterRequested?.Invoke();
+        public void Sort(GameOrder order) => OrderRequested?.Invoke(order);
+        public void Random() => RandomRequested?.Invoke();
     }
 
     /// <summary>Ends when the test says so.</summary>
@@ -409,5 +421,108 @@ public class DrawerControllerTests
         _view.Edit(Stored(2));
         Assert.False(_view.IsOpen);
         Assert.Equal("Beta", edited?.Name);
+    }
+
+    [Fact]
+    public void A_favorite_goes_first_and_the_mark_can_be_taken_off()
+    {
+        _controller.Toggle();
+        _view.Favorite(Stored(2));
+        Assert.True(Stored(2).IsFavorite);
+        Assert.Equal(["Beta", "Alpha"], _view.Names);
+        _view.Favorite(Stored(2));
+        Assert.False(Stored(2).IsFavorite);
+        Assert.Equal(["Alpha", "Beta"], _view.Names);
+    }
+
+    [Fact]
+    public void The_filter_of_favorites_is_offered_only_when_there_are()
+    {
+        _controller.Toggle();
+        Assert.False(_view.Tools!.HasFavorites);
+        _view.Favorite(Stored(2));
+        Assert.True(_view.Tools!.HasFavorites);
+        _view.FilterFavorites();
+        Assert.True(_view.Tools!.OnlyFavorites);
+        Assert.Equal(["Beta"], _view.Names);
+        Assert.Equal(2, _view.Total);
+        _view.FilterFavorites();
+        Assert.Equal(["Beta", "Alpha"], _view.Names);
+    }
+
+    [Fact]
+    public void Taking_off_the_last_favorite_takes_off_the_filter_too()
+    {
+        _controller.Toggle();
+        _view.Favorite(Stored(2));
+        _view.FilterFavorites();
+        _view.Favorite(Stored(2));
+        Assert.Equal((false, false), (_view.Tools!.HasFavorites, _view.Tools.OnlyFavorites));
+        Assert.Equal(["Alpha", "Beta"], _view.Names);
+    }
+
+    [Fact]
+    public void Closing_forgets_the_filter()
+    {
+        _controller.Toggle();
+        _view.Favorite(Stored(2));
+        _view.FilterFavorites();
+        _controller.Toggle();
+        _controller.Toggle();
+        Assert.False(_view.Tools!.OnlyFavorites);
+        Assert.Equal(["Beta", "Alpha"], _view.Names);
+    }
+
+    [Fact]
+    public void Nothing_says_that_there_are_NSFW_favorites_while_locked()
+    {
+        _games.Modify(3, g => g with { IsFavorite = true });
+        OpenUnlocked();
+        Assert.True(_view.Tools!.HasFavorites);
+        _view.FilterFavorites();
+        Assert.Equal(["Secret"], _view.Names);
+        _view.SwitchOff();
+        Assert.Equal((false, false), (_view.Tools!.HasFavorites, _view.Tools.OnlyFavorites));
+        Assert.Equal(["Alpha", "Beta"], _view.Names);
+    }
+
+    [Fact]
+    public void The_order_chosen_is_used_and_remembered()
+    {
+        _games.Modify(2, g => g with { LastPlayed = Now });
+        _controller.Toggle();
+        Assert.Equal(GameOrder.LastPlayed, _view.Tools!.Order);
+        Assert.Equal(["Beta", "Alpha"], _view.Names);
+        _view.Sort(GameOrder.Name);
+        Assert.Equal(["Alpha", "Beta"], _view.Names);
+        Assert.Equal(GameOrder.Name, _settings.Get().Order);
+        _controller.Toggle();
+        _controller.Toggle();
+        Assert.Equal(GameOrder.Name, _view.Tools!.Order);
+        Assert.Equal(["Alpha", "Beta"], _view.Names);
+    }
+
+    [Fact]
+    public void A_random_game_is_shown_without_starting_it_and_another_one_is_never_the_same()
+    {
+        _controller.Toggle();
+        for (var i = 0; i < 6; i++) _view.Random();
+        Assert.Empty(_launcher.Launched);
+        Assert.Equal(6, _view.Picks.Count);
+        Assert.All(_view.Picks.Zip(_view.Picks.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
+        Assert.DoesNotContain(_view.Picks, name => name.StartsWith("Secret"));
+    }
+
+    [Fact]
+    public void A_random_game_comes_from_the_ones_being_shown()
+    {
+        _controller.Toggle();
+        _view.Type("bet");
+        _view.Random();
+        _view.Random();
+        Assert.Equal(["Beta", "Beta"], _view.Picks);
+        _view.Type("nothing like this");
+        _view.Random();
+        Assert.Equal(2, _view.Picks.Count);
     }
 }

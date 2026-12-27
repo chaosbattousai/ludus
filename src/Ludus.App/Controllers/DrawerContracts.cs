@@ -7,12 +7,23 @@ public enum PinPrompt { Current, New, Repeat }
 
 public record DrawerItem(Game Game, string PlatformCode, string? CoverPath);
 
+/// <summary>What the drawer offers to find a game, apart from the search.</summary>
+public record DrawerTools(bool HasFavorites, bool OnlyFavorites, GameOrder Order);
+
 public interface IDrawerView
 {
     event Action<Game>? GameChosen;
     event Action<Game>? HideRequested;
     event Action<Game>? MarkRequested;
     event Action<Game>? EditRequested;
+
+    /// <summary>To mark it, or to take the mark off.</summary>
+    event Action<Game>? FavoriteRequested;
+
+    /// <summary>To list only the favorites, or every game again.</summary>
+    event Action? FavoritesFilterRequested;
+    event Action<GameOrder>? OrderRequested;
+    event Action? RandomRequested;
     event Action? QueryChanged;
     event Action? NsfwRequested;
     event Action? NsfwDismissed;
@@ -33,6 +44,11 @@ public interface IDrawerView
 
     void Dismiss();
     void ShowGames(IReadOnlyList<DrawerItem> games, int total);
+    /// <summary>Also before opening, because the row of filters counts for the height.</summary>
+    void ShowTools(DrawerTools tools);
+
+    /// <summary>Offers one game, without starting it.</summary>
+    void ShowPick(DrawerItem item);
     void AskPin(PinPrompt prompt);
     void ShowPinError(string message);
     void ShowNsfwState(bool isOn);

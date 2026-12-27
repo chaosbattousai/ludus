@@ -17,6 +17,8 @@ public sealed class GameTile(DrawerItem item, double height) : INotifyPropertyCh
     public string PlatformCode => item.PlatformCode;
     public string? CoverPath => item.CoverPath;
     public string MarkText => item.Game.IsNsfw ? Texts.Get("drawer.unmark_nsfw") : Texts.Get("drawer.mark_nsfw");
+    public string FavoriteText => item.Game.IsFavorite ? Texts.Get("drawer.remove_favorite") : Texts.Get("drawer.add_favorite");
+    public bool IsFavorite => item.Game.IsFavorite;
     public double Height => height;
 
     public ImageSource? Cover
