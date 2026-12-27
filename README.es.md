@@ -8,7 +8,7 @@ Una barra delgada para tu segundo monitor, con un cajón donde están todos tus 
 
 ![La barra, con temperaturas, uso y reloj](docs/images/bar.png)
 
-<img src="docs/images/drawer.png" alt="El cajón, con las portadas de los juegos instalados en tres columnas" width="540">
+<img src="docs/images/drawer.es.png" alt="El cajón, con los filtros por etiqueta y las portadas de los juegos instalados en tres columnas" width="420"> <img src="docs/images/random.es.png" alt="Un juego al azar, con sus horas, sus etiquetas y los botones Jugar y Otro" width="420">
 
 > **Versión alpha.** Se hizo para una sola computadora y ahora se comparte. Ahí funciona a diario, pero no se ha probado en muchas otras.
 
@@ -19,7 +19,8 @@ Una barra delgada para tu segundo monitor, con un cajón donde están todos tus 
 - Toma las portadas de Steam para los juegos de todas las tiendas, así todas se ven iguales. También puedes usar tu propia imagen o pegar un enlace.
 - Pone a cada juego sus **etiquetas**, como acción o carreras, y filtra por ellas.
 - Sabe las **horas** de cada juego: Steam dice las de los suyos y Ludus cuenta las demás mientras está abierto.
-- Busca mientras escribes.
+- Busca mientras escribes, deja tus **favoritos** primero y ordena los demás por última sesión, nombre u horas.
+- Ofrece un **juego al azar** cuando no sabes qué jugar.
 - Muestra en la barra el **uso de CPU, GPU y RAM, las temperaturas y los FPS**.
 - Cierra la ventana que EA y Ubisoft Connect ponen en pantalla al terminar un juego.
 - Guarda los juegos para adultos detrás de un PIN.
@@ -70,7 +71,7 @@ Windows puede avisar que no conoce el programa, porque no está firmado. Elige *
 | Cambiar el orden | El botón junto al buscador: **Última sesión**, **Nombre** u **Horas jugadas** |
 | Ver las horas de un juego | Deja el ratón sobre su portada, o mira en **Ajustes**, **Juegos** |
 | No saber qué jugar | El dado junto al buscador: un juego al azar entre los que se ven |
-| Ocultar, marcar como NSFW o editar un juego | Clic derecho en su portada |
+| Ocultar, marcar como NSFW o editar un juego | Clic derecho en su portada: **Ocultar**, **Marcar NSFW**, **Editar** |
 | Abrir los ajustes, ver la versión o salir | Clic derecho en la barra: **Ajustes**, **Acerca de**, **Cerrar** |
 | Agregar una carpeta con juegos | **Ajustes**, **Carpetas**, **Agregar** |
 | Cambiar el monitor o las columnas | **Ajustes**, **General** |
@@ -196,7 +197,7 @@ El PIN evita miradas curiosas, no a alguien decidido: los juegos siguen visibles
 
 - No hay datos de GPU para NVIDIA ni Intel, ni temperatura del CPU para Intel.
 - Epic, GOG y Battle.net no se detectan. Sus juegos se pueden agregar como carpeta o uno por uno.
-- No se cuentan las horas de un juego agregado con una dirección, un acceso directo o el programa de su tienda.
+- No se cuentan las horas de un juego agregado con una dirección, un acceso directo o el programa de una tienda. Uno agregado con un navegador o un emulador cuenta todo el tiempo que ese programa esté abierto.
 - Al terminar un juego de EA o de Ubisoft, puede cerrarse una vez la ventana de la tienda que tú abras en los 30 segundos siguientes. Se apaga en **Ajustes**, **General**, **Cerrar la tienda al salir**.
 - Si creas una biblioteca de Steam en una de tus carpetas, la carpeta pasa a Steam y tus otros juegos de ahí salen del cajón.
 

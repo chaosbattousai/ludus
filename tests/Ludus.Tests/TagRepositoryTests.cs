@@ -156,7 +156,8 @@ public sealed class TagRepositoryTests : IDisposable
         try
         {
             var old = new Database(Path.Combine(folder, "drawer.db"));
-            var scripts = typeof(Database).Assembly.GetManifestResourceNames().Where(n => n.EndsWith(".sql") && !n.EndsWith("011_play_time.sql")).Order(StringComparer.Ordinal);
+            var scripts = typeof(Database).Assembly.GetManifestResourceNames()
+                .Where(n => n.EndsWith(".sql") && string.CompareOrdinal(n, "Ludus.Data.Migrations.011") < 0).Order(StringComparer.Ordinal);
             foreach (var name in scripts)
             {
                 using var script = new StreamReader(typeof(Database).Assembly.GetManifestResourceStream(name)!);
