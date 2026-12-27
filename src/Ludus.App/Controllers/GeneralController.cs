@@ -25,10 +25,11 @@ public class GeneralController(ISettingsRepository settings, NsfwLock nsfwLock, 
     }
 
     /// <summary>
-    /// The screen shows another monitor while the saved one is off. Saving something else must not forget the saved one.
+    /// The screen shows another monitor while the saved one is off, and the language of Windows while the file of the
+    /// saved one is missing. Saving something else must not forget the saved one.
     /// </summary>
     /// <param name="shown">The one the screen selected by itself.</param>
-    public static string? MonitorToSave(string? saved, string? shown, string? selected) =>
+    public static string? ChoiceToSave(string? saved, string? shown, string? selected) =>
         selected == shown ? saved : selected;
 
     public string? Restore() => Save(settings.GetDefaults());

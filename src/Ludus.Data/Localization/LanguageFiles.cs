@@ -51,7 +51,11 @@ public class LanguageFiles(string folder, Action<Exception> logError)
                     using var stream = File.OpenRead(file);
                     found.Add((Path.GetFileNameWithoutExtension(file), Read(stream)));
                 }
-                catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+                catch (JsonException ex)
+                {
+                    logError(new LanguageFileException(Path.GetFileName(file), ex));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     logError(ex);
                 }
@@ -65,6 +69,10 @@ public class LanguageFiles(string folder, Action<Exception> logError)
         return found;
     }
 
-    private static Dictionary<string, string> Read(Stream stream) =>
-        JsonSerializer.Deserialize<Dictionary<string, string>>(stream) ?? throw new JsonException("There are no texts.");
+    /// <summary>A null text is like one that is missing.</summary>
+    private static Dictionary<string, string> Read(Stream stream)
+    {
+        var texts = JsonSerializer.Deserialize<Dictionary<string, string?>>(stream) ?? throw new JsonException("There are no texts.");
+        return texts.Where(t => t.Value is not null).ToDictionary(t => t.Key, t => t.Value!);
+    }
 }

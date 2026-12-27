@@ -15,6 +15,7 @@ public static class Languages
     public static Language Choose(IReadOnlyList<Language> available, string? saved, string windows) =>
         available.FirstOrDefault(l => AreSame(l.Code, saved))
         ?? available.FirstOrDefault(l => AreSame(l.Code, windows))
+        ?? available.FirstOrDefault(l => AreSame(l.Code, WithoutCountry(windows)))
         ?? available.FirstOrDefault(l => AreSame(WithoutCountry(l.Code), WithoutCountry(windows)))
         ?? available.First(l => AreSame(l.Code, Fallback));
 

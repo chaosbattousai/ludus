@@ -30,14 +30,25 @@ public partial class GameForm : Window
         NameBox.Text = draft.Name;
         TargetBox.Text = draft.Target;
         ArgumentsBox.Text = draft.Arguments ?? "";
-        PlatformBox.ItemsSource = games.ListPlatforms();
-        PlatformBox.SelectedValue = draft.PlatformId;
+        ShowPlatforms(draft.PlatformId);
         NsfwBox.IsChecked = draft.IsNsfw;
         HiddenBox.IsChecked = draft.IsHidden;
         ProgramFields.Visibility = games.CanEditProgram(game) ? Visibility.Visible : Visibility.Collapsed;
         PlatformFields.Visibility = game is { IsDetected: true } ? Visibility.Collapsed : Visibility.Visible;
         ShowCover(game is null ? null : games.CoverPath(game));
         Loaded += (_, _) => NameBox.Focus();
+        Texts.Current.Changed += OnLanguageChanged;
+    }
+
+    private void ShowPlatforms(long selected)
+    {
+        PlatformBox.ItemsSource = _games.ListPlatforms();
+        PlatformBox.SelectedValue = selected;
+    }
+
+    private void OnLanguageChanged()
+    {
+        if (PlatformBox.SelectedValue is long selected) ShowPlatforms(selected);
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -49,6 +60,7 @@ public partial class GameForm : Window
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
+        Texts.Current.Changed -= OnLanguageChanged;
         StopDownload();
     }
 

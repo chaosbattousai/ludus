@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Ludus.App;
 using Ludus.Data.Localization;
 using Ludus.Domain;
 
@@ -93,6 +94,37 @@ public sealed class LanguageFilesTests : IDisposable
         Write("xx.json", text);
         Assert.Equal(before, List().Select(l => l.Code));
         Assert.Single(_errors);
+    }
+
+    [Fact]
+    public void A_file_that_is_not_UTF8_is_logged_too()
+    {
+        Write("xx.json", "");
+        File.WriteAllBytes(_temp.Path(@"languages\xx.json"), [.. "{ \"common.save\": \"Enregistr"u8, 0xE9, .. "\" }"u8]);
+        Assert.DoesNotContain(List(), l => l.Code == "xx");
+        Assert.Single(_errors);
+    }
+
+    [Theory]
+    [InlineData("xx.json")]
+    [InlineData("es.json")]
+    public void A_text_that_is_null_is_like_one_that_is_missing(string file)
+    {
+        Write(file, """{ "common.save": null, "common.cancel": "X" }""");
+        var language = List().Single(l => l.Code == Path.GetFileNameWithoutExtension(file));
+        var english = List().Single(l => l.Code == Languages.Fallback);
+        var texts = new TextCatalog();
+        texts.Use(language, english);
+        Assert.Equal((file == "es.json" ? "Guardar" : "Save", "X"), (texts.Get("common.save"), texts.Get("common.cancel")));
+    }
+
+    [Fact]
+    public void The_log_says_which_file_is_wrong_and_where()
+    {
+        Write("xx.json", "{\n  \"common.save\": \"A\"\n  \"common.cancel\": \"B\"\n}");
+        var log = _temp.Path("app.log");
+        new LanguageFiles(_temp.Path("languages"), new ErrorLog(log).Write).List();
+        Assert.Contains("xx.json, line 3", File.ReadAllText(log));
     }
 
     private static string ThisFile([CallerFilePath] string path = "") => path;

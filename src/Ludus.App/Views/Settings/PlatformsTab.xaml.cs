@@ -8,6 +8,7 @@ namespace Ludus.App.Views.Settings;
 public partial class PlatformsTab : UserControl, ILibraryTab
 {
     private readonly PlatformsController _platforms;
+    private string _shownName = "";
 
     public PlatformsTab(PlatformsController platforms)
     {
@@ -20,17 +21,18 @@ public partial class PlatformsTab : UserControl, ILibraryTab
     public void Reload()
     {
         var selected = Selected?.Id;
-        var typed = NameBox.Text;
+        // A name that nobody touched is read again: it may be in another language now.
+        var typed = NameBox.Text == _shownName ? null : NameBox.Text;
         var platforms = _platforms.List();
         Rows.ItemsSource = platforms;
         Rows.SelectedItem = platforms.FirstOrDefault(p => p.Id == selected);
         ShowSelected();
-        if (Selected?.Id == selected) NameBox.Text = typed;
+        if (typed is not null && Selected?.Id == selected) NameBox.Text = typed;
     }
 
     private void ShowSelected()
     {
-        NameBox.Text = Selected?.Title ?? "";
+        NameBox.Text = _shownName = Selected?.Title ?? "";
         RenameButton.IsEnabled = DeleteButton.IsEnabled = Selected is not null;
     }
 

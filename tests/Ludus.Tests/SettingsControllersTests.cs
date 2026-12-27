@@ -85,7 +85,7 @@ public sealed class SettingsControllersTests : IDisposable
     [InlineData("on", "on", "other", "other")]
     [InlineData(null, "fallback", "fallback", null)]
     public void A_monitor_that_is_off_is_not_forgotten_unless_another_is_chosen(string? saved, string shown, string selected, string? expected) =>
-        Assert.Equal(expected, GeneralController.MonitorToSave(saved, shown, selected));
+        Assert.Equal(expected, GeneralController.ChoiceToSave(saved, shown, selected));
 
     [Fact]
     public void Values_out_of_range_are_not_saved_and_show_the_range()

@@ -25,6 +25,15 @@ public class LanguageTests
     public void The_one_chosen_wins_then_the_one_of_Windows_then_English(string? saved, string windows, string expected) =>
         Assert.Equal(expected, Languages.Choose([Brazilian, English, Spanish], saved, windows).Code);
 
+    [Theory]
+    [InlineData("en-US", "en")]
+    [InlineData("en-GB", "en-GB")]
+    public void The_language_without_country_goes_before_the_one_of_another_country(string windows, string expected)
+    {
+        var british = new Language("en-GB", "British English", new Dictionary<string, string>());
+        Assert.Equal(expected, Languages.Choose([british, English, Spanish], null, windows).Code);
+    }
+
     [Fact]
     public void A_text_is_in_the_language_in_use_and_what_it_lacks_in_English()
     {

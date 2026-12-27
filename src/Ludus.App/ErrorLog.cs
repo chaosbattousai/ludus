@@ -1,8 +1,10 @@
+using Ludus.Data.Localization;
+
 namespace Ludus.App;
 
 /// <summary>
 /// Keeps unexpected errors in a small file. Only types and stacks: a message may hold a path, and so the name of
-/// a NSFW game.
+/// a NSFW game. The one of a language file is safe, and who translates needs it.
 /// </summary>
 public class ErrorLog(string path, long maxBytes = 1024 * 1024)
 {
@@ -27,7 +29,8 @@ public class ErrorLog(string path, long maxBytes = 1024 * 1024)
 
     private static string Describe(Exception exception)
     {
-        var text = $"{exception.GetType().FullName} 0x{exception.HResult:X8}{Environment.NewLine}{exception.StackTrace}{Environment.NewLine}";
+        var where = exception is LanguageFileException ? $" {exception.Message}" : "";
+        var text = $"{exception.GetType().FullName} 0x{exception.HResult:X8}{where}{Environment.NewLine}{exception.StackTrace}{Environment.NewLine}";
         return exception.InnerException is { } inner ? text + "Inner: " + Describe(inner) : text;
     }
 }

@@ -21,7 +21,7 @@ Each language is one JSON file with all the texts. You do not need to know how t
 2. Close Ludus and open it again. It reads the files only when it starts.
 3. Right-click the bar, **Settings**, **General**, **Language**, choose yours and press **Save**.
 
-If your language is not in the list, the file has an error, such as a missing comma or quote. `%LOCALAPPDATA%\Ludus\app.log` says what is wrong.
+If your language is not in the list, the file has an error, such as a missing comma or quote. `%LOCALAPPDATA%\Ludus\app.log` says which file and which line.
 
 ## Keep in mind
 

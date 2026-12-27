@@ -10,6 +10,7 @@ public partial class GeneralTab : UserControl, ITab
 {
     private readonly GeneralController _general;
     private string? _shownMonitor;
+    private string? _shownLanguage;
 
     // A box cannot tell a null value from nothing selected.
     private const string LikeWindows = "";
@@ -32,7 +33,8 @@ public partial class GeneralTab : UserControl, ITab
         LanguageBox.ItemsSource = _general.Languages.Select(l => new Choice(l.Code, l.Name))
             .Prepend(new Choice(LikeWindows, Texts.Get("general.language_automatic")))
             .ToList();
-        LanguageBox.SelectedValue = _general.Languages.FirstOrDefault(l => Languages.AreSame(l.Code, settings.Language))?.Code ?? LikeWindows;
+        _shownLanguage = _general.Languages.FirstOrDefault(l => Languages.AreSame(l.Code, settings.Language))?.Code ?? LikeWindows;
+        LanguageBox.SelectedValue = _shownLanguage;
         ColumnsBox.Text = settings.Columns.ToString();
         IntervalBox.Text = settings.MeterIntervalSeconds.ToString();
         StartupBox.IsChecked = settings.StartWithWindows;
@@ -42,12 +44,12 @@ public partial class GeneralTab : UserControl, ITab
 
     private void OnSave(object sender, RoutedEventArgs e) => Show(_general.Save(_general.Get() with
     {
-        MonitorId = GeneralController.MonitorToSave(_general.Get().MonitorId, _shownMonitor, MonitorBox.SelectedValue as string),
+        MonitorId = GeneralController.ChoiceToSave(_general.Get().MonitorId, _shownMonitor, MonitorBox.SelectedValue as string),
         Columns = Number(ColumnsBox),
         MeterIntervalSeconds = Number(IntervalBox),
         StartWithWindows = StartupBox.IsChecked == true,
         CloseStoreWindow = CloseStoreBox.IsChecked == true,
-        Language = LanguageBox.SelectedValue is string { Length: > 0 } language ? language : null
+        Language = GeneralController.ChoiceToSave(_general.Get().Language, _shownLanguage, LanguageBox.SelectedValue as string) is { Length: > 0 } language ? language : null
     }));
 
     private void OnRestore(object sender, RoutedEventArgs e) => Show(_general.Restore());
