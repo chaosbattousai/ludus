@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Threading;
@@ -8,6 +9,7 @@ using Ludus.App.Views.Settings;
 using Ludus.Data;
 using Ludus.Data.Ea;
 using Ludus.Data.Folders;
+using Ludus.Data.Localization;
 using Ludus.Data.Sensors;
 using Ludus.Data.Steam;
 using Ludus.Data.Ubisoft;
@@ -21,17 +23,19 @@ namespace Ludus.App;
 /// <summary>Builds the app and keeps a single copy of it running.</summary>
 public partial class App : Application
 {
-    private const string Caption = "Juegos";
-
     private static readonly string DataFolder =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ludus");
 
     private readonly ErrorLog _log = new(Path.Combine(DataFolder, "app.log"));
+    private IReadOnlyList<Language> _languages = [];
     private Mutex? _single;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        _languages = new LanguageFiles(Path.Combine(DataFolder, "languages"), _log.Write).List();
+        // Until the settings are read.
+        Speak(null);
         if (e.Args.Contains(PinReset.Option))
         {
             ResetPin();
@@ -59,7 +63,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             _log.Write(ex);
-            MessageBox.Show("No se pudo iniciar.", Caption, MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Texts.Get("app.start_failed"), Texts.Get("app.games"), MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }
@@ -69,16 +73,20 @@ public partial class App : Application
         try
         {
             PinReset.Run(OpenDatabase());
-            MessageBox.Show("PIN eliminado.", Caption);
+            MessageBox.Show(Texts.Get("app.pin_removed"), Texts.Get("app.games"));
         }
         catch (Exception ex)
         {
             _log.Write(ex);
-            MessageBox.Show("No se pudo eliminar el PIN.", Caption, MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Texts.Get("app.pin_not_removed"), Texts.Get("app.games"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
 
         Shutdown();
     }
+
+    /// <param name="saved">The language that the user chose, or null to follow Windows.</param>
+    private void Speak(string? saved) => Texts.Current.Use(
+        Languages.Choose(_languages, saved, CultureInfo.CurrentUICulture.Name), _languages.First(l => l.Code == Languages.Fallback));
 
     private static Database OpenDatabase() => new(Path.Combine(DataFolder, "drawer.db"));
 
@@ -90,6 +98,7 @@ public partial class App : Application
         var folders = new LibraryFolderRepository(database);
         var games = new GameRepository(database);
         var settings = new SettingsRepository(database);
+        Speak(settings.Get().Language);
         var meters = new MeterRepository(database);
         var excluded = new ExcludedProgramRepository(database);
 
@@ -152,7 +161,8 @@ public partial class App : Application
             // Its own lock: opening the list in the drawer does not open it here.
             var nsfwLock = new NsfwLock(pins, settings, TimeProvider.System);
             var meterSettings = new MetersController(meters);
-            var general = new GeneralController(settings, nsfwLock, startup);
+            var general = new GeneralController(settings, nsfwLock, startup, _languages);
+            general.Changed += () => Speak(settings.Get().Language);
             meterSettings.Changed += controller.ApplySettings;
             general.Changed += controller.ApplySettings;
             open = new SettingsWindow(

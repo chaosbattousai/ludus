@@ -22,9 +22,9 @@ public class PinController(NsfwLock nsfwLock)
     internal static string? Message(PinResult result, NsfwLock nsfwLock) => result switch
     {
         PinResult.Ok => null,
-        PinResult.Wrong => "PIN incorrecto",
-        PinResult.Blocked => $"Espera {nsfwLock.SecondsBlocked} s",
-        PinResult.Mismatch => "No coinciden",
-        _ => $"De {NsfwLock.MinLength} a {NsfwLock.MaxLength} dígitos"
+        PinResult.Wrong => Texts.Get("pin.wrong"),
+        PinResult.Blocked => Texts.Format("pin.wait_now", nsfwLock.SecondsBlocked),
+        PinResult.Mismatch => Texts.Get("pin.mismatch"),
+        _ => Texts.Format("pin.invalid", NsfwLock.MinLength, NsfwLock.MaxLength)
     };
 }

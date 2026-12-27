@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Ludus.App.Controllers;
+using Ludus.Domain;
 
 namespace Ludus.App.Views.Settings;
 
@@ -25,7 +26,7 @@ public partial class NsfwTab : UserControl, ITab
         var hasPin = _pin.HasPin;
         CurrentPanel.Visibility = RemoveButton.Visibility = hasPin ? Visibility.Visible : Visibility.Collapsed;
         UnlockButton.Visibility = _pin.IsOpen ? Visibility.Collapsed : Visibility.Visible;
-        SavePinButton.Content = hasPin ? "Cambiar PIN" : "Crear PIN";
+        SavePinButton.Content = hasPin ? Texts.Get("pin.change") : Texts.Get("pin.create");
         LimitsPanel.IsEnabled = !hasPin || _pin.IsOpen;
 
         var settings = _general.Get();

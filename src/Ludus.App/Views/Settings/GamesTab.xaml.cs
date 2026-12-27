@@ -58,8 +58,8 @@ public partial class GamesTab : UserControl, ILibraryTab
         private IEnumerable<string> States()
         {
             if (Row.Game.IsNsfw) yield return "NSFW";
-            if (Row.Game.IsHidden) yield return "Oculto";
-            if (!Row.Game.IsInstalled) yield return "No instalado";
+            if (Row.Game.IsHidden) yield return Texts.Get("game.hidden");
+            if (!Row.Game.IsInstalled) yield return Texts.Get("game.not_installed");
         }
     }
 }

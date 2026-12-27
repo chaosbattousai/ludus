@@ -30,7 +30,7 @@ public partial class PlatformsTab : UserControl, ILibraryTab
 
     private void ShowSelected()
     {
-        NameBox.Text = Selected?.Name ?? "";
+        NameBox.Text = Selected?.Title ?? "";
         RenameButton.IsEnabled = DeleteButton.IsEnabled = Selected is not null;
     }
 
@@ -58,6 +58,6 @@ public partial class PlatformsTab : UserControl, ILibraryTab
 
     private void OnDelete(object sender, RoutedEventArgs e)
     {
-        if (Selected is { } platform && Ask.ToDelete(this, platform.Name)) Ask.Tell(this, _platforms.Delete(platform.Id));
+        if (Selected is { } platform && Ask.ToDelete(this, platform.Title)) Ask.Tell(this, _platforms.Delete(platform.Id));
     }
 }

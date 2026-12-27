@@ -1,6 +1,7 @@
 <Window x:Class="Ludus.App.Views.Settings.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Ajustes" Width="860" Height="640" MinWidth="640" MinHeight="420" WindowStartupLocation="CenterScreen">
+        xmlns:views="clr-namespace:Ludus.App.Views"
+        Title="{views:Text settings.title}" Width="860" Height="640" MinWidth="640" MinHeight="420" WindowStartupLocation="CenterScreen">
   <TabControl x:Name="Tabs" Margin="12" SelectionChanged="OnTabChanged"/>
 </Window>

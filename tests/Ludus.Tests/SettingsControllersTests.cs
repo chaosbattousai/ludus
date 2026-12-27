@@ -25,7 +25,7 @@ public sealed class SettingsControllersTests : IDisposable
         _pins = new PinRepository(_temp.Database);
         _lock = new NsfwLock(_pins, _settings, TimeProvider.System);
         _startup = new StartupRegistration(@"C:\Program Files\Game Drawer\Ludus.App.exe", _key);
-        _general = new GeneralController(_settings, _lock, _startup);
+        _general = new GeneralController(_settings, _lock, _startup, []);
         _general.Changed += () => _changes++;
         _pin = new PinController(_lock);
         _meters = new MetersController(new MeterRepository(_temp.Database));

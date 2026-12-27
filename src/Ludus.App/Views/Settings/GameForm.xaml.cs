@@ -70,7 +70,7 @@ public partial class GameForm : Window
 
     private void OnFindProgram(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = "Programas|*.exe;*.lnk;*.bat;*.cmd;*.url|Todos|*.*", DereferenceLinks = false };
+        var dialog = new OpenFileDialog { Filter = $"{Texts.Get("game.programs")}|*.exe;*.lnk;*.bat;*.cmd;*.url|{Texts.Get("game.all_files")}|*.*", DereferenceLinks = false };
         if (!Choose(dialog)) return;
         TargetBox.Text = dialog.FileName;
         if (NameBox.Text.Length == 0) NameBox.Text = Path.GetFileNameWithoutExtension(dialog.FileName);
@@ -78,7 +78,7 @@ public partial class GameForm : Window
 
     private void OnFindImage(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = "Imágenes|*.jpg;*.jpeg;*.png" };
+        var dialog = new OpenFileDialog { Filter = Texts.Get("game.images") + "|*.jpg;*.jpeg;*.png" };
         if (!Choose(dialog)) return;
         _draft = _draft with { Cover = CoverChoice.Image, ImagePath = dialog.FileName, ImageData = null };
         LinkBox.Clear();

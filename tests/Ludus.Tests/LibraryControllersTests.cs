@@ -504,4 +504,19 @@ public sealed class LibraryControllersTests : IDisposable
         Assert.Single(errors);
         Assert.Single(_games.List());
     }
+
+    [Fact]
+    public void The_platform_without_a_name_is_named_by_the_program_until_the_user_renames_it()
+    {
+        var none = Platforms.List().Single(p => p.Code == "none");
+        Assert.Equal("Sin plataforma", none.Title);
+        Assert.Equal("Ese nombre ya está.", Platforms.Save(null, "sin plataforma"));
+
+        // The box of the screen has the name that is shown: saving it as it is does not fix the language.
+        Assert.Null(Platforms.Save(none.Id, "Sin plataforma"));
+        Assert.Equal("", Platforms.List().Single(p => p.Code == "none").Name);
+
+        Assert.Null(Platforms.Save(none.Id, "Mis juegos"));
+        Assert.Equal("Mis juegos", Platforms.List().Single(p => p.Code == "none").Title);
+    }
 }

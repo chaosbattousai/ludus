@@ -1,7 +1,12 @@
 namespace Ludus.Domain;
 
 /// <summary>Where games come from. A built-in one is tied to code; the user can add others for games added by hand.</summary>
-public record Platform(long Id, string Code, string Name, bool IsEnabled, bool IsBuiltIn);
+/// <param name="Name">Empty when the program names it, in the language in use.</param>
+public record Platform(long Id, string Code, string Name, bool IsEnabled, bool IsBuiltIn)
+{
+    /// <summary>The name to show.</summary>
+    public string Title => Name.Length > 0 ? Name : Texts.Get("platforms.none");
+}
 
 /// <summary>A folder of games of one platform. A detected one is reported by the store itself.</summary>
 public record LibraryFolder(long Id, long PlatformId, string Path, bool IsEnabled, bool IsDetected);
@@ -49,7 +54,11 @@ public record AppSettings(
     int MaxPinAttempts,
     int PinWaitSeconds,
     bool MarkAdult,
-    bool CloseStoreWindow);
+    bool CloseStoreWindow)
+{
+    /// <summary>The code of the language that the user chose, or null to follow Windows.</summary>
+    public string? Language { get; init; }
+}
 
 /// <summary>Part of the file name of programs that never start a game, such as installers.</summary>
 public record ExcludedProgram(long Id, string Text);

@@ -2,48 +2,48 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:Ludus.App.Views"
-        Title="Juego" Width="560" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+        Title="{views:Text game.title}" Width="560" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
   <StackPanel Margin="20">
-    <TextBlock Text="Nombre"/>
-    <TextBox x:Name="NameBox" Margin="0,4,0,12" MaxLength="200" AutomationProperties.Name="Nombre"/>
+    <TextBlock Text="{views:Text common.name}"/>
+    <TextBox x:Name="NameBox" Margin="0,4,0,12" MaxLength="200" AutomationProperties.Name="{views:Text common.name}"/>
     <StackPanel x:Name="ProgramFields">
-      <TextBlock Text="Programa o dirección"/>
+      <TextBlock Text="{views:Text game.program}"/>
       <DockPanel Margin="0,4,0,12">
-        <Button DockPanel.Dock="Right" Content="Buscar" Click="OnFindProgram" Margin="8,0,0,0"/>
-        <TextBox x:Name="TargetBox" AutomationProperties.Name="Programa o dirección"/>
+        <Button DockPanel.Dock="Right" Content="{views:Text game.browse}" Click="OnFindProgram" Margin="8,0,0,0"/>
+        <TextBox x:Name="TargetBox" AutomationProperties.Name="{views:Text game.program}"/>
       </DockPanel>
-      <TextBlock Text="Argumentos"/>
-      <TextBox x:Name="ArgumentsBox" Margin="0,4,0,12" AutomationProperties.Name="Argumentos"/>
+      <TextBlock Text="{views:Text game.arguments}"/>
+      <TextBox x:Name="ArgumentsBox" Margin="0,4,0,12" AutomationProperties.Name="{views:Text game.arguments}"/>
     </StackPanel>
     <StackPanel x:Name="PlatformFields">
-      <TextBlock Text="Plataforma"/>
-      <ComboBox x:Name="PlatformBox" Margin="0,4,0,12" DisplayMemberPath="Name" SelectedValuePath="Id" HorizontalAlignment="Stretch"
-                AutomationProperties.Name="Plataforma"/>
+      <TextBlock Text="{views:Text game.platform}"/>
+      <ComboBox x:Name="PlatformBox" Margin="0,4,0,12" DisplayMemberPath="Title" SelectedValuePath="Id" HorizontalAlignment="Stretch"
+                AutomationProperties.Name="{views:Text game.platform}"/>
     </StackPanel>
-    <TextBlock Text="Portada"/>
+    <TextBlock Text="{views:Text game.cover}"/>
     <DockPanel Margin="0,4,0,8">
       <Border Width="230" Height="107.5" CornerRadius="6" Background="#2D2D2D" Margin="0,0,12,0">
         <Border.OpacityMask><VisualBrush><VisualBrush.Visual><Border Width="230" Height="107.5" CornerRadius="6" Background="Black"/></VisualBrush.Visual></VisualBrush></Border.OpacityMask>
         <Image x:Name="CoverPreview" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
       </Border>
       <StackPanel VerticalAlignment="Center">
-        <Button Content="Elegir" Click="OnFindImage" MinWidth="110" Margin="0,0,0,8" HorizontalAlignment="Left"/>
-        <Button Content="Automática" Click="OnAutomatic" MinWidth="110" HorizontalAlignment="Left"/>
+        <Button Content="{views:Text game.cover_choose}" Click="OnFindImage" MinWidth="110" Margin="0,0,0,8" HorizontalAlignment="Left"/>
+        <Button Content="{views:Text game.cover_automatic}" Click="OnAutomatic" MinWidth="110" HorizontalAlignment="Left"/>
       </StackPanel>
     </DockPanel>
     <Grid Margin="0,0,0,12">
-      <TextBox x:Name="LinkBox" TextChanged="OnLink" MaxLength="2000" AutomationProperties.Name="Enlace de la portada"/>
-      <TextBlock x:Name="LinkHint" Text="Pega un enlace" Opacity="0.6" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"/>
-      <views:BusyCircle x:Name="LinkBusy" HorizontalAlignment="Right" Margin="0,0,11,0" AutomationProperties.Name="Descargando"/>
+      <TextBox x:Name="LinkBox" TextChanged="OnLink" MaxLength="2000" AutomationProperties.Name="{views:Text game.cover_link}"/>
+      <TextBlock x:Name="LinkHint" Text="{views:Text game.paste_link}" Opacity="0.6" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"/>
+      <views:BusyCircle x:Name="LinkBusy" HorizontalAlignment="Right" Margin="0,0,11,0" AutomationProperties.Name="{views:Text game.downloading}"/>
     </Grid>
     <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
       <CheckBox x:Name="NsfwBox" Content="NSFW" Margin="0,0,24,0"/>
-      <CheckBox x:Name="HiddenBox" Content="Oculto"/>
+      <CheckBox x:Name="HiddenBox" Content="{views:Text game.hidden}"/>
     </StackPanel>
     <TextBlock x:Name="ErrorText" Foreground="#FF99A4" TextWrapping="Wrap" MinHeight="20"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-      <Button x:Name="SaveButton" Content="Guardar" IsDefault="True" Click="OnSave" MinWidth="100" Margin="0,0,8,0"/>
-      <Button Content="Cancelar" IsCancel="True" Click="OnCancel" MinWidth="100"/>
+      <Button x:Name="SaveButton" Content="{views:Text common.save}" IsDefault="True" Click="OnSave" MinWidth="100" Margin="0,0,8,0"/>
+      <Button Content="{views:Text common.cancel}" IsCancel="True" Click="OnCancel" MinWidth="100"/>
     </StackPanel>
   </StackPanel>
 </Window>

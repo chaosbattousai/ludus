@@ -41,7 +41,7 @@ public sealed class RepositoryTests : IDisposable
     [Fact]
     public void The_seed_is_the_agreed_one()
     {
-        Assert.Equal([("steam", "Steam", true, true), ("none", "Sin plataforma", true, true), ("xbox", "Xbox", true, true), ("ea", "EA", true, true), ("ubisoft", "Ubisoft", true, true)],
+        Assert.Equal([("steam", "Steam", true, true), ("none", "", true, true), ("xbox", "Xbox", true, true), ("ea", "EA", true, true), ("ubisoft", "Ubisoft", true, true)],
             _platforms.List().Select(p => (p.Code, p.Name, p.IsEnabled, p.IsBuiltIn)));
         Assert.Equal([("cpu", true, 1), ("gpu", true, 2), ("ram", true, 3), ("fps", true, 4)],
             new MeterRepository(_temp.Database).List().Select(m => (m.Code, m.IsEnabled, m.Position)));
@@ -161,7 +161,7 @@ public sealed class RepositoryTests : IDisposable
         Assert.Equal(fps with { IsEnabled = false, Position = 0 }, meters.List()[0]);
 
         var settings = new SettingsRepository(_temp.Database);
-        AppSettings changed = new(@"\\?\DISPLAY#HKC", 4, 5, true, 3, 90, false, false);
+        var changed = new AppSettings(@"\\?\DISPLAY#HKC", 4, 5, true, 3, 90, false, false) { Language = "en" };
         settings.Save(changed);
         Assert.Equal(changed, settings.Get());
         Assert.Equal(FakeSettings.Seed, settings.GetDefaults());
@@ -236,6 +236,7 @@ public sealed class RepositoryTests : IDisposable
 
             old.Execute(
                 """
+                UPDATE platforms SET name = 'Mis juegos' WHERE code = 'none';
                 INSERT INTO platforms VALUES (3, 'user-1', 'XBOX', 1, 0), (4, 'user-2', 'Ea', 1, 0), (5, 'user-3', 'UBISOFT', 1, 0);
                 INSERT INTO games VALUES (7, 3, NULL, NULL, 'Mine', 1, 'C:\a.exe', NULL, NULL, 0, NULL, NULL, 1, 0, 0, 1, 0, 1, '2026-03-04T05:06:07.0000000');
                 """);
@@ -246,6 +247,7 @@ public sealed class RepositoryTests : IDisposable
                 new Game(7, 3, null, null, "Mine", true, @"C:\a.exe", null, null, false, null, null, true, false, false, true, false, true,
                     new DateTime(2026, 3, 4, 5, 6, 7)),
                 Assert.Single(new GameRepository(old).List()));
+            Assert.Equal("Mis juegos", new PlatformRepository(old).Get(2)!.Name);
             Assert.Equal([("user-1", "XBOX (2)"), ("user-2", "Ea (2)"), ("user-3", "UBISOFT (2)"), ("xbox", "Xbox"), ("ea", "EA"), ("ubisoft", "Ubisoft")],
                 new PlatformRepository(old).List().Skip(2).Select(p => (p.Code, p.Name)));
         }

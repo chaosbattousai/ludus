@@ -29,7 +29,7 @@ public class GamesController(
 {
     public IReadOnlyList<GameRow> List()
     {
-        var names = platforms.List().ToDictionary(p => p.Id, p => p.Name);
+        var names = platforms.List().ToDictionary(p => p.Id, p => p.Title);
         return GameFilter.ForSettings(games.List(), isUnlocked()).Select(g => new GameRow(g, names[g.PlatformId])).ToList();
     }
 
@@ -41,7 +41,7 @@ public class GamesController(
     /// <param name="game">Null for a new one.</param>
     public bool CanEditProgram(Game? game) => game is not { IsDetected: true } || platforms.Get(game.PlatformId)?.Code != Platforms.Steam;
 
-    public const string NoImageInLink = "No se encontró una imagen en ese enlace.";
+    public static string NoImageInLink => Texts.Get("game.link_without_image");
 
     /// <returns>Null when the link gives no image.</returns>
     public Task<byte[]?> FetchImage(string link, CancellationToken ct) => links.Fetch(link, ct);
@@ -72,7 +72,7 @@ public class GamesController(
     public string? Delete(long id)
     {
         if (games.Get(id) is not { } game) return null;
-        if (!DeletionRules.CanDelete(game)) return "Está instalado; ocúltalo.";
+        if (!DeletionRules.CanDelete(game)) return Texts.Get("game.installed");
         games.Delete(id);
         if (game.CoverFile is { } file) covers.Delete(file);
         Announce();
@@ -160,7 +160,7 @@ public class GamesController(
         if (draft.Cover != CoverChoice.Image) return game;
         var saved = draft.ImageData is { } image ? covers.Save(game.Id, image) : covers.Import(game.Id, draft.ImagePath!);
         if (saved is { } file) return game with { CoverFile = file, IsCoverCustom = true };
-        error = "Usa una imagen JPG o PNG de hasta 10 MB.";
+        error = Texts.Get("game.image_invalid");
         return game;
     }
 }

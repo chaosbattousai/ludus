@@ -16,7 +16,7 @@ public sealed class GameTile(DrawerItem item, double height) : INotifyPropertyCh
     public string Name => item.Game.Name;
     public string PlatformCode => item.PlatformCode;
     public string? CoverPath => item.CoverPath;
-    public string MarkText => item.Game.IsNsfw ? "Quitar NSFW" : "Marcar NSFW";
+    public string MarkText => item.Game.IsNsfw ? Texts.Get("drawer.unmark_nsfw") : Texts.Get("drawer.mark_nsfw");
     public double Height => height;
 
     public ImageSource? Cover

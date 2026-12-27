@@ -14,7 +14,11 @@ public class PlatformsController(IPlatformRepository platforms, IGameRepository 
         var clean = name.Trim();
         if (EditRules.CheckPlatformName(clean, id, platforms.List()) is { } wrong) return wrong;
 
-        if (id is { } known && platforms.Get(known) is { } platform) platforms.Update(platform with { Name = clean });
+        if (id is { } known && platforms.Get(known) is { } platform)
+        {
+            // The name that the program gives stays its own, or it would no longer change with the language.
+            if (clean != platform.Title) platforms.Update(platform with { Name = clean });
+        }
         else platforms.Add(new Platform(0, $"user-{Guid.NewGuid():N}", clean, true, false));
         Announce();
         return null;
@@ -32,7 +36,7 @@ public class PlatformsController(IPlatformRepository platforms, IGameRepository 
         if (platforms.Get(id) is not { } platform) return null;
         if (!DeletionRules.CanDelete(platform, games.List().Any(g => g.PlatformId == id)))
         {
-            return platform.IsBuiltIn ? $"{platform.Name} no se puede eliminar." : "Tiene juegos.";
+            return platform.IsBuiltIn ? Texts.Format("platforms.built_in", platform.Title) : Texts.Get("platforms.has_games");
         }
 
         platforms.Delete(id);

@@ -1,12 +1,13 @@
 <UserControl x:Class="Ludus.App.Views.Settings.MetersTab"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Ludus.App.Views">
   <DockPanel Margin="0,12,0,0">
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
-      <Button x:Name="UpButton" Content="Subir" Click="OnUp" MinWidth="90" Margin="0,0,8,0"/>
-      <Button x:Name="DownButton" Content="Bajar" Click="OnDown" MinWidth="90"/>
+      <Button x:Name="UpButton" Content="{views:Text meters.up}" Click="OnUp" MinWidth="90" Margin="0,0,8,0"/>
+      <Button x:Name="DownButton" Content="{views:Text meters.down}" Click="OnDown" MinWidth="90"/>
     </StackPanel>
-    <ListBox x:Name="Rows" SelectionChanged="OnSelected" AutomationProperties.Name="Indicadores">
+    <ListBox x:Name="Rows" SelectionChanged="OnSelected" AutomationProperties.Name="{views:Text tabs.meters}">
       <ListBox.ItemTemplate>
         <DataTemplate><CheckBox Content="{Binding Name}" IsChecked="{Binding Meter.IsEnabled, Mode=OneWay}" Click="OnToggle"/></DataTemplate>
       </ListBox.ItemTemplate>

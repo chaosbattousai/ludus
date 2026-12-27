@@ -6,7 +6,7 @@ namespace Ludus.Tests;
 internal static class Make
 {
     public static readonly Platform Steam = new(1, "steam", "Steam", true, true);
-    public static readonly Platform None = new(2, "none", "Sin plataforma", true, true);
+    public static readonly Platform None = new(2, "none", "", true, true);
     public static readonly Platform Xbox = new(3, "xbox", "Xbox", true, true);
     public static readonly Platform Ea = new(4, "ea", "EA", true, true);
     public static readonly Platform Ubisoft = new(5, "ubisoft", "Ubisoft", true, true);

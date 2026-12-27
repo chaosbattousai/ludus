@@ -6,7 +6,7 @@ namespace Ludus.App.Controllers;
 public class FoldersController(ILibraryFolderRepository folders, IPlatformRepository platforms, ILibrarySync sync, Action<Exception> logError)
     : LibraryEditor(sync, logError)
 {
-    private const string IsDetected = "Se detecta sola; desactívala.";
+    private static string IsDetected => Texts.Get("folders.detected");
 
     public IReadOnlyList<LibraryFolder> List() => folders.List().OrderBy(f => f.Path, StringComparer.CurrentCultureIgnoreCase).ToList();
 

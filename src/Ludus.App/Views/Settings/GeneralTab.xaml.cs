@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Ludus.App.Controllers;
 using Ludus.App.Interop;
+using Ludus.Domain;
 
 namespace Ludus.App.Views.Settings;
 
@@ -9,6 +10,9 @@ public partial class GeneralTab : UserControl, ITab
 {
     private readonly GeneralController _general;
     private string? _shownMonitor;
+
+    // A box cannot tell a null value from nothing selected.
+    private const string LikeWindows = "";
 
     public GeneralTab(GeneralController general)
     {
@@ -25,6 +29,10 @@ public partial class GeneralTab : UserControl, ITab
             .ToList();
         _shownMonitor = MonitorChoice.Choose(monitors, settings.MonitorId)?.Id;
         MonitorBox.SelectedValue = _shownMonitor;
+        LanguageBox.ItemsSource = _general.Languages.Select(l => new Choice(l.Code, l.Name))
+            .Prepend(new Choice(LikeWindows, Texts.Get("general.language_automatic")))
+            .ToList();
+        LanguageBox.SelectedValue = _general.Languages.FirstOrDefault(l => Languages.AreSame(l.Code, settings.Language))?.Code ?? LikeWindows;
         ColumnsBox.Text = settings.Columns.ToString();
         IntervalBox.Text = settings.MeterIntervalSeconds.ToString();
         StartupBox.IsChecked = settings.StartWithWindows;
@@ -38,7 +46,8 @@ public partial class GeneralTab : UserControl, ITab
         Columns = Number(ColumnsBox),
         MeterIntervalSeconds = Number(IntervalBox),
         StartWithWindows = StartupBox.IsChecked == true,
-        CloseStoreWindow = CloseStoreBox.IsChecked == true
+        CloseStoreWindow = CloseStoreBox.IsChecked == true,
+        Language = LanguageBox.SelectedValue is string { Length: > 0 } language ? language : null
     }));
 
     private void OnRestore(object sender, RoutedEventArgs e) => Show(_general.Restore());

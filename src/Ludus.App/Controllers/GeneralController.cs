@@ -3,11 +3,13 @@ using Ludus.Domain;
 namespace Ludus.App.Controllers;
 
 /// <summary>The single row of settings. Saving returns the message to show, or null when it went well.</summary>
-public class GeneralController(ISettingsRepository settings, NsfwLock nsfwLock, StartupRegistration startup)
+public class GeneralController(ISettingsRepository settings, NsfwLock nsfwLock, StartupRegistration startup, IReadOnlyList<Language> languages)
 {
-    internal const string PinNeeded = "Primero escribe el PIN.";
+    internal static string PinNeeded => Texts.Get("pin.needed");
 
     public event Action? Changed;
+
+    public IReadOnlyList<Language> Languages => languages;
 
     public AppSettings Get() => settings.Get();
 

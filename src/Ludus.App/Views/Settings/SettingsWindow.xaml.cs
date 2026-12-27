@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using Ludus.App.Controllers;
 
 namespace Ludus.App.Views.Settings;
@@ -15,13 +16,13 @@ public partial class SettingsWindow : Window
         DarkTheme.Apply(this);
         InitializeComponent();
         _pin = pin;
-        Add("Juegos", new GamesTab(games));
-        Add("Carpetas", new FoldersTab(folders));
-        Add("Exclusiones", new ExclusionsTab(exclusions));
-        Add("Plataformas", new PlatformsTab(platforms));
-        Add("Indicadores", new MetersTab(meters));
-        Add("General", new GeneralTab(general));
-        Add("NSFW", new NsfwTab(pin, general));
+        Add(TextExtension.To("app.games"), new GamesTab(games));
+        Add(TextExtension.To("tabs.folders"), new FoldersTab(folders));
+        Add(TextExtension.To("tabs.exclusions"), new ExclusionsTab(exclusions));
+        Add(TextExtension.To("tabs.platforms"), new PlatformsTab(platforms));
+        Add(TextExtension.To("tabs.meters"), new MetersTab(meters));
+        Add(TextExtension.To("tabs.general"), new GeneralTab(general));
+        Add(new Binding { Source = "NSFW" }, new NsfwTab(pin, general));
         Tabs.SelectedIndex = 0;
 
         games.Changed += ReloadLibrary;
@@ -36,7 +37,12 @@ public partial class SettingsWindow : Window
         base.OnClosed(e);
     }
 
-    private void Add(string title, UserControl content) => Tabs.Items.Add(new TabItem { Header = title, Content = content });
+    private void Add(Binding title, UserControl content)
+    {
+        var tab = new TabItem { Content = content };
+        tab.SetBinding(HeaderedContentControl.HeaderProperty, title);
+        Tabs.Items.Add(tab);
+    }
 
     /// <summary>For changes that come from elsewhere: a mark made in the drawer must take its name off this list too.</summary>
     public void ReloadLibrary()

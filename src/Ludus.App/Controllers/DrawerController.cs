@@ -144,7 +144,7 @@ public class DrawerController
         }
 
         // Closing locked the list, so from here a NSFW game has no name.
-        _drawer.ShowError(game.IsNsfw ? "No se pudo abrir el juego." : $"No se pudo abrir {game.Name}.");
+        _drawer.ShowError(game.IsNsfw ? Texts.Get("drawer.hidden_game_not_opened") : Texts.Format("drawer.game_not_opened", game.Name));
     }
 
     private void Edit(Game game)
@@ -205,7 +205,7 @@ public class DrawerController
         }
 
         AskPin();
-        _drawer.ShowPinError("No coinciden");
+        _drawer.ShowPinError(Texts.Get("pin.mismatch"));
     }
 
     private void ShowNsfw()

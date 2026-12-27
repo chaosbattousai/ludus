@@ -107,7 +107,7 @@ public partial class DrawerWindow : Window, IDrawerView
 
     public void AskPin(PinPrompt prompt)
     {
-        PinLabel.Text = prompt switch { PinPrompt.New => "Nuevo PIN", PinPrompt.Repeat => "Repetir PIN", _ => "PIN" };
+        PinLabel.Text = prompt switch { PinPrompt.New => Texts.Get("pin.new"), PinPrompt.Repeat => Texts.Get("pin.repeat"), _ => "PIN" };
         PinError.Text = "";
         PinBox.Clear();
         PinPanel.Visibility = Visibility.Visible;
@@ -129,7 +129,7 @@ public partial class DrawerWindow : Window, IDrawerView
         SearchBox.Focus();
     }
 
-    public void ShowError(string message) => MessageBox.Show(message, "Juegos", MessageBoxButton.OK, MessageBoxImage.Warning);
+    public void ShowError(string message) => MessageBox.Show(message, Texts.Get("app.games"), MessageBoxButton.OK, MessageBoxImage.Warning);
 
     public void ShowBusy(bool isBusy) => Busy.Show(isBusy);
 
