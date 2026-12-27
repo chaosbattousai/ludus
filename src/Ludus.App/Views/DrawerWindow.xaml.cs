@@ -29,6 +29,8 @@ public partial class DrawerWindow : Window, IDrawerView
     private int _screenBottom, _columns, _coverPixels, _total;
     private double _tileWidth, _tileHeight, _scale;
     private MenuItem? _tagMenu;
+    private ContextMenu? _openMenu;
+    private Game? _menuGame;
     private Game? _tagged;
     private Game? _pick;
     private int _framesToReveal;
@@ -52,7 +54,8 @@ public partial class DrawerWindow : Window, IDrawerView
     public event Action<Game>? TagsRequested;
     public event Action<Game, long, bool>? TagDecided;
     public event Action<Game, string>? TagCreated;
-    public event Action? TagsClosed;
+    public event Action? MenuOpened;
+    public event Action? MenuClosed;
     public event Action? QueryChanged;
     public event Action? NsfwRequested;
     public event Action? NsfwDismissed;
@@ -238,7 +241,7 @@ public partial class DrawerWindow : Window, IDrawerView
         if (item.CoverPath is { } path) _ = ShowPickCover(item.Game, path);
     }
 
-    private async Task ShowPickCover(Game game, string path)
+    internal async Task ShowPickCover(Game game, string path)
     {
         // The ones of the list are half as wide.
         var width = Math.Max(1, _coverPixels) * 2;
@@ -263,10 +266,16 @@ public partial class DrawerWindow : Window, IDrawerView
         (PickFace.Width, PickFace.Height) = (Math.Max(0, width), Math.Max(0, width * CoverRatio));
     }
 
-    private void OnPickKey(object sender, KeyEventArgs e)
+    private void OnPickKey(object sender, KeyEventArgs e) => e.Handled = IsHeldEnter(e.Key, e.IsRepeat);
+
+    /// <summary>Held down, it would go from "another" to "play" when there are no others.</summary>
+    internal static bool IsHeldEnter(Key key, bool isRepeat) => key == Key.Enter && isRepeat;
+
+    public void CloseMenus()
     {
-        // Held down, it would go from "another" to "play" when there are no others.
-        if (e is { Key: Key.Enter, IsRepeat: true }) e.Handled = true;
+        if (_openMenu is not { } menu) return;
+        _openMenu = null;
+        menu.IsOpen = false;
     }
 
     public void ClosePick()
@@ -301,6 +310,7 @@ public partial class DrawerWindow : Window, IDrawerView
 
     public void ShowNsfwState(bool isOn)
     {
+        CloseMenus();
         ClosePick();
         CloseTagName();
         ClosePin();
@@ -318,16 +328,21 @@ public partial class DrawerWindow : Window, IDrawerView
         if (!IsVisible) return;
         CompositionTarget.Rendering -= OnFrame;
         Hide();
+        Forget();
+        Dismissed?.Invoke();
+    }
+
+    internal void Forget()
+    {
         // Everything is forgotten on close: the text, the open lock and the covers in memory.
         _loading.Cancel();
         _covers.Clear();
         Tiles.ItemsSource = null;
         ShowTagFilters([]);
-        _tagMenu = null;
         ShowBusy(false);
         ShowNsfwState(false);
+        (_tagMenu, _menuGame) = (null, null);
         SearchBox.Clear();
-        Dismissed?.Invoke();
     }
 
     protected override void OnDeactivated(EventArgs e)
@@ -342,11 +357,19 @@ public partial class DrawerWindow : Window, IDrawerView
     {
         base.OnPreviewKeyDown(e);
         if (e.Key != Key.Escape) return;
-        if (PinPanel.IsVisible) ShowNsfwState(false);
+        if (!CloseLast()) Dismiss();
+        e.Handled = true;
+    }
+
+    /// <summary>What is open over the list, one each time.</summary>
+    /// <returns>False when there is only the list.</returns>
+    internal bool CloseLast()
+    {
+        if (PinPanel.Visibility == Visibility.Visible) ShowNsfwState(false);
         else if (_tagged is not null) CloseTagName();
         else if (_pick is not null) ClosePick();
-        else Dismiss();
-        e.Handled = true;
+        else return false;
+        return true;
     }
 
     /// <summary>As tall as the games need, up to the bottom of the screen.</summary>
@@ -457,8 +480,14 @@ public partial class DrawerWindow : Window, IDrawerView
     {
         // The click changed it, and it only tells whether one of the ones inside is active.
         OnFiltersArranged();
-        var menu = MoreFilter.ContextMenu!;
-        menu.Items.Clear();
+        // A new one each time: one that belongs to the button would open with the right click too, with the tags of before.
+        var menu = NewMoreMenu();
+        (_openMenu, menu.PlacementTarget, menu.Placement, menu.IsOpen) = (menu, MoreFilter, PlacementMode.Bottom, true);
+    }
+
+    internal ContextMenu NewMoreMenu()
+    {
+        var menu = new ContextMenu { Style = (Style)Resources[typeof(ContextMenu)] };
         foreach (var tag in TagsThatDoNotFit())
         {
             var item = new MenuItem { Header = tag.Title, IsCheckable = true, IsChecked = tag.IsOn };
@@ -466,21 +495,33 @@ public partial class DrawerWindow : Window, IDrawerView
             menu.Items.Add(item);
         }
 
-        (menu.PlacementTarget, menu.Placement, menu.IsOpen) = (MoreFilter, PlacementMode.Bottom, true);
+        return menu;
     }
 
     private void OnTagsMenu(object sender, RoutedEventArgs e)
     {
         _tagMenu = (MenuItem)sender;
-        TagsRequested?.Invoke(GameOf(sender));
+        if (_menuGame is { } game) TagsRequested?.Invoke(game);
     }
 
-    private void OnNewTag(object sender, RoutedEventArgs e) => AskTagName(GameOf(sender));
+    private void OnNewTag(object sender, RoutedEventArgs e) => OfMenu(AskTagName);
+
+    /// <summary>The game is kept apart because a drawing of the list takes it away from its menu.</summary>
+    private void OnTileMenuOpened(object sender, RoutedEventArgs e)
+    {
+        (_openMenu, _menuGame) = ((ContextMenu)sender, GameOf(sender));
+        MenuOpened?.Invoke();
+    }
+
+    private void OfMenu(Action<Game>? act)
+    {
+        if (_menuGame is { } game) act?.Invoke(game);
+    }
 
     private void OnTileMenuClosed(object sender, RoutedEventArgs e)
     {
-        _tagMenu = null;
-        TagsClosed?.Invoke();
+        (_tagMenu, _openMenu) = (null, null);
+        MenuClosed?.Invoke();
     }
 
     private void OnTagKey(object sender, KeyEventArgs e)
@@ -507,11 +548,11 @@ public partial class DrawerWindow : Window, IDrawerView
         OrderRequested?.Invoke(order);
     }
 
-    private void OnFavorite(object sender, RoutedEventArgs e) => FavoriteRequested?.Invoke(GameOf(sender));
+    private void OnFavorite(object sender, RoutedEventArgs e) => OfMenu(FavoriteRequested);
 
-    private void OnHide(object sender, RoutedEventArgs e) => HideRequested?.Invoke(GameOf(sender));
+    private void OnHide(object sender, RoutedEventArgs e) => OfMenu(HideRequested);
 
-    private void OnMark(object sender, RoutedEventArgs e) => MarkRequested?.Invoke(GameOf(sender));
+    private void OnMark(object sender, RoutedEventArgs e) => OfMenu(MarkRequested);
 
-    private void OnEdit(object sender, RoutedEventArgs e) => EditRequested?.Invoke(GameOf(sender));
+    private void OnEdit(object sender, RoutedEventArgs e) => OfMenu(EditRequested);
 }

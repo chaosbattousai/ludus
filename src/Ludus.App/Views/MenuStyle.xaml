@@ -10,7 +10,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="ContextMenu">
           <Border Background="{DynamicResource Ludus.Menu}" BorderBrush="{DynamicResource Ludus.Border}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="140">
-            <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto" Focusable="False"><ItemsPresenter/></ScrollViewer>
+            <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto" Focusable="False"><ItemsPresenter/></ScrollViewer>
           </Border>
         </ControlTemplate>
       </Setter.Value>
@@ -30,7 +30,7 @@
               <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="4" VerticalOffset="-5" AllowsTransparency="True" Focusable="False"
                      IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
                 <Border Background="{DynamicResource Ludus.Menu}" BorderBrush="{DynamicResource Ludus.Border}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="140">
-                  <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto" Focusable="False"><ItemsPresenter/></ScrollViewer>
+                  <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto" Focusable="False"><ItemsPresenter/></ScrollViewer>
                 </Border>
               </Popup>
             </DockPanel>

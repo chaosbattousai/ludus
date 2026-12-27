@@ -1,7 +1,11 @@
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Ludus.App.Controllers;
 using Ludus.App.Views;
 using Ludus.Domain;
@@ -137,4 +141,98 @@ public class DrawerWindowTests
             Assert.Equal((Visibility.Collapsed, "", ""), (window.TagPanel.Visibility, window.TagBox.Text, window.TagError.Text));
         }
     });
+
+    [Fact]
+    public void The_menu_of_the_rest_is_new_each_time_and_belongs_to_nobody() => OnScreenThread.Run(() =>
+    {
+        var window = new DrawerWindow();
+        window.ShowTools(Tools(false, [.. Enumerable.Range(1, 30).Select(i => new DrawerTag(i, "Secret " + i, i == 30))]));
+        Lay(window.FiltersRow, 600);
+        var items = window.NewMoreMenu().Items.Cast<MenuItem>().ToList();
+        Assert.Equal(30 - (window.FiltersRow.Fitting - 2), items.Count);
+        Assert.Equal(("Secret 30", true), ((string)items[^1].Header, items[^1].IsChecked));
+
+        window.Forget();
+        window.ShowTools(Tools(false, new DrawerTag(1, "Plain", false)));
+        Lay(window.FiltersRow, 600);
+        Assert.Null(window.MoreFilter.ContextMenu);
+        Assert.Empty(window.NewMoreMenu().Items);
+        Assert.Equal(["Todos", "Plain", "Más"], Names(window));
+    });
+
+    private static string Image(TempFolder temp)
+    {
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(46, 21, 96, 96, PixelFormats.Bgr32, null, new byte[46 * 21 * 4], 46 * 4)));
+        var path = temp.Path("cover.png");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var file = File.Create(path);
+        encoder.Save(file);
+        return path;
+    }
+
+    /// <summary>Runs what the views left for later until the task ends.</summary>
+    private static void Wait(Task task)
+    {
+        var frame = new DispatcherFrame();
+        task.ContinueWith(_ => frame.Continue = false);
+        Dispatcher.PushFrame(frame);
+        task.GetAwaiter().GetResult();
+    }
+
+    private static void InWindowThread(Action test) => OnScreenThread.Run(() =>
+    {
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+        test();
+    });
+
+    [Fact]
+    public void The_cover_of_the_random_game_is_also_its_background_until_the_drawer_closes() => InWindowThread(() =>
+    {
+        using var temp = new TempFolder();
+        var window = new DrawerWindow();
+        window.ShowPick(Item, [], true);
+        Wait(window.ShowPickCover(Item.Game, Image(temp)));
+        Assert.NotNull(window.PickCover.ImageSource);
+        Assert.NotNull(window.BackdropCover.ImageSource);
+        Assert.Equal(Visibility.Visible, window.Backdrop.Visibility);
+        window.Forget();
+        Assert.Null(window.PickCover.ImageSource);
+        Assert.Null(window.BackdropCover.ImageSource);
+        Assert.Equal(Visibility.Collapsed, window.Backdrop.Visibility);
+    });
+
+    [Fact]
+    public void A_cover_that_arrives_late_is_not_used() => InWindowThread(() =>
+    {
+        using var temp = new TempFolder();
+        var window = new DrawerWindow();
+        window.ShowPick(Item, [], true);
+        var late = window.ShowPickCover(Item.Game, Image(temp));
+        window.ShowPick(new DrawerItem(Make.ManualGame(2, "Beta"), "none", null), [], true);
+        Wait(late);
+        Assert.Null(window.PickCover.ImageSource);
+        Assert.Equal(Visibility.Collapsed, window.Backdrop.Visibility);
+        late = window.ShowPickCover(Make.ManualGame(2, "Beta"), Image(temp));
+        window.ShowNsfwState(false);
+        Wait(late);
+        Assert.Null(window.BackdropCover.ImageSource);
+    });
+
+    [Fact]
+    public void Escape_closes_the_name_of_a_tag_and_only_that() => OnScreenThread.Run(() =>
+    {
+        var window = new DrawerWindow();
+        window.AskTagName(Item.Game);
+        Assert.True(window.CloseLast());
+        Assert.Equal(Visibility.Collapsed, window.TagPanel.Visibility);
+        Assert.False(window.CloseLast());
+    });
+
+    [Theory]
+    [InlineData(Key.Enter, true, true)]
+    [InlineData(Key.Enter, false, false)]
+    [InlineData(Key.Tab, true, false)]
+    public void Enter_held_down_does_nothing_in_the_random_game(Key key, bool isRepeat, bool isIgnored) =>
+        Assert.Equal(isIgnored, DrawerWindow.IsHeldEnter(key, isRepeat));
 }

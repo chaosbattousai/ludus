@@ -23,7 +23,8 @@ public class DrawerControllerTests
         public event Action<Game>? TagsRequested;
         public event Action<Game, long, bool>? TagDecided;
         public event Action<Game, string>? TagCreated;
-        public event Action? TagsClosed;
+        public event Action? MenuOpened;
+        public event Action? MenuClosed;
         public event Action? QueryChanged;
         public event Action? NsfwRequested;
         public event Action? NsfwDismissed;
@@ -82,6 +83,7 @@ public class DrawerControllerTests
         public void ShowTagsOf(Game game, IReadOnlyList<DrawerTag> tags) => Menu = [.. tags];
         public void ShowTagError(string message) => TagError = message;
         public void CloseTagName() => TagNamesClosed++;
+        public void CloseMenus() => MenuClosed?.Invoke();
         public void AskPin(PinPrompt prompt) => (Prompt, PinError) = (prompt, null);
         public void ShowPinError(string message) => PinError = message;
         public void ShowNsfwState(bool isOn) => (NsfwOn, Prompt) = (isOn, null);
@@ -111,10 +113,11 @@ public class DrawerControllerTests
         public void PlayPick() => PickAccepted?.Invoke(Pick!);
         public void ShowAll() => AllRequested?.Invoke();
         public void FilterTag(long id) => TagFilterRequested?.Invoke(id);
+        public void OpenMenu() => MenuOpened?.Invoke();
         public void OpenTags(Game game) => TagsRequested?.Invoke(game);
         public void Decide(Game game, long tag, bool isOn) => TagDecided?.Invoke(game, tag, isOn);
         public void CreateTag(Game game, string name) => TagCreated?.Invoke(game, name);
-        public void CloseTags() => TagsClosed?.Invoke();
+        public void CloseMenu() => MenuClosed?.Invoke();
         public void ClearFilters() { Query = ""; FiltersCleared?.Invoke(); }
     }
 
@@ -783,9 +786,64 @@ public class DrawerControllerTests
         Assert.Equal(draws, _view.Draws);
         var told = 0;
         _controller.LibraryChanged += () => told++;
-        _view.CloseTags();
+        _view.CloseMenu();
         Assert.Equal("Acción", _view.Row);
         Assert.Equal(1, told);
+    }
+
+    [Fact]
+    public void Leaving_the_tags_and_coming_back_does_not_lose_what_was_put()
+    {
+        _controller.Toggle();
+        var told = 0;
+        _controller.LibraryChanged += () => told++;
+        _view.OpenMenu();
+        _view.OpenTags(Stored(1));
+        _view.Decide(Stored(1), 1, true);
+        _view.OpenTags(Stored(1));
+        _view.CloseMenu();
+        Assert.Equal("Carreras", _view.Row);
+        Assert.Equal(1, told);
+    }
+
+    [Fact]
+    public void A_scan_waits_for_the_menu_to_close()
+    {
+        _controller.Toggle();
+        var draws = _view.Draws;
+        _view.OpenMenu();
+        _view.Decide(Stored(1), 1, true);
+        _games.Modify(2, g => g with { Name = "Beta 2" });
+        _sync.OnChange!();
+        _sync.End();
+        Assert.Equal(draws, _view.Draws);
+        _view.CloseMenu();
+        Assert.Equal(["Alpha", "Beta 2"], _view.Names);
+        Assert.Equal("Carreras", _view.Row);
+    }
+
+    [Fact]
+    public void A_game_that_becomes_NSFW_does_not_wait_for_the_menu()
+    {
+        _controller.Toggle();
+        _view.OpenMenu();
+        _games.Modify(2, g => g with { IsNsfw = true });
+        _sync.OnChange!();
+        Assert.Equal(["Alpha"], _view.Names);
+        _sync.End();
+        Assert.Equal(["Alpha"], _view.Names);
+    }
+
+    [Fact]
+    public void A_menu_that_the_drawer_took_with_it_does_not_stop_the_next_drawing()
+    {
+        _controller.Toggle();
+        _view.OpenMenu();
+        _controller.Toggle();
+        _controller.Toggle();
+        _games.Modify(2, g => g with { Name = "Beta 2" });
+        _sync.OnChange!();
+        Assert.Equal(["Alpha", "Beta 2"], _view.Names);
     }
 
     [Fact]
@@ -795,7 +853,7 @@ public class DrawerControllerTests
         var draws = _view.Draws;
         _controller.LibraryChanged += () => Assert.Fail("Nothing changed");
         _view.OpenTags(Stored(1));
-        _view.CloseTags();
+        _view.CloseMenu();
         Assert.Equal(draws, _view.Draws);
     }
 

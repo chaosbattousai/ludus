@@ -29,7 +29,7 @@ public class DrawerController
     private IReadOnlyList<DrawerItem> _shown = [];
     private int _shownTotal;
     private DrawerTools? _shownTools;
-    private bool _onlyFavorites, _tagsChanged;
+    private bool _onlyFavorites, _isMenuOpen, _isDrawingPending;
     private readonly HashSet<long> _wantedTags = [];
     private long? _picked;
     private string? _newPin;
@@ -69,11 +69,15 @@ public class DrawerController
         drawer.TagDecided += (game, id, isOn) =>
         {
             _tags.Decide(new TagDecision(game.Id, id, isOn));
-            _tagsChanged = true;
+            _isDrawingPending = true;
         };
-        drawer.TagsClosed += () =>
+        drawer.MenuOpened += () => _isMenuOpen = true;
+        drawer.MenuClosed += () =>
         {
-            if (_tagsChanged) Refresh();
+            _isMenuOpen = false;
+            if (!_isDrawingPending) return;
+            _isDrawingPending = false;
+            Refresh();
         };
         drawer.TagCreated += CreateTag;
         drawer.NsfwRequested += AskPin;
@@ -145,6 +149,20 @@ public class DrawerController
     {
         if (!_drawer.IsOpen) return;
         Load();
+        if (_isMenuOpen)
+        {
+            var listed = Filter("").Select(g => g.Id).ToHashSet();
+            if (_shown.All(i => listed.Contains(i.Game.Id)))
+            {
+                _isDrawingPending = true;
+                return;
+            }
+
+            // It may be NSFW now, and that cannot wait.
+            _isMenuOpen = false;
+            _drawer.CloseMenus();
+        }
+
         Draw(always: false);
     }
 
@@ -156,7 +174,6 @@ public class DrawerController
 
     private void LoadTags()
     {
-        _tagsChanged = false;
         _knownTags = _tags.List();
         _tagsOf = TagRules.OfGames(_knownTags, _tags.SteamTagsOfGames(), _tags.Decisions(), _settings.Get().SteamTagLimit);
     }
@@ -351,6 +368,7 @@ public class DrawerController
         _shown = [];
         _onlyFavorites = false;
         _wantedTags.Clear();
+        _isMenuOpen = false;
         _picked = null;
     }
 }

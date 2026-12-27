@@ -53,7 +53,10 @@ public interface IDrawerView
     /// <summary>To put a tag on a game or take it off, while the menu stays open.</summary>
     event Action<Game, long, bool>? TagDecided;
     event Action<Game, string>? TagCreated;
-    event Action? TagsClosed;
+
+    /// <summary>The menu of a game. While it is open its game must stay on the screen, or it stops working.</summary>
+    event Action? MenuOpened;
+    event Action? MenuClosed;
     event Action? QueryChanged;
     event Action? NsfwRequested;
     event Action? NsfwDismissed;
@@ -86,6 +89,7 @@ public interface IDrawerView
     void ShowTagsOf(Game game, IReadOnlyList<DrawerTag> tags);
     void ShowTagError(string message);
     void CloseTagName();
+    void CloseMenus();
     void AskPin(PinPrompt prompt);
     void ShowPinError(string message);
     void ShowNsfwState(bool isOn);

@@ -246,7 +246,6 @@
         </StackPanel>
       </ToggleButton>
       <ToggleButton x:Name="MoreFilter" Style="{StaticResource Filter}" Click="OnMoreFilters" AutomationProperties.Name="{views:Text drawer.more}">
-        <ToggleButton.ContextMenu><ContextMenu/></ToggleButton.ContextMenu>
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="{views:Text drawer.more}" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0"/>
           <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9" VerticalAlignment="Center"/>
@@ -286,7 +285,7 @@
             <Button Style="{StaticResource GameTile}" Height="{Binding Height}" Click="OnGame"
                     AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Name}">
               <Button.ContextMenu>
-                <ContextMenu Closed="OnTileMenuClosed">
+                <ContextMenu Opened="OnTileMenuOpened" Closed="OnTileMenuClosed">
                   <MenuItem Header="{Binding FavoriteText}" Click="OnFavorite"/>
                   <MenuItem Header="{views:Text drawer.tags}" SubmenuOpened="OnTagsMenu">
                     <MenuItem Header="{views:Text drawer.create_tag}" Click="OnNewTag"/>
