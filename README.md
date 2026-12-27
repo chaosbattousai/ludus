@@ -48,7 +48,8 @@ HWiNFO and RivaTuner are free programs of other authors. Ludus does not include,
 1. Download the zip from [Releases](../../releases) and extract it wherever you want to keep it.
 2. Open `Ludus.exe`. The games of your stores show up by themselves.
 3. If you have games without a store, add their folder: right-click the bar, **Ajustes**, **Carpetas**, **Agregar**.
-4. For temperatures and FPS, set up [HWiNFO and RivaTuner](#meters).
+4. To have the bar every time you turn on the computer, make it [start with Windows](#start-with-windows).
+5. For temperatures and FPS, set up [HWiNFO and RivaTuner](#meters).
 
 Windows may warn that it does not know the program, because it is not signed. Choose **More info**, then **Run anyway**. If you prefer, [build it yourself](#build).
 
@@ -63,13 +64,26 @@ The interface is in Spanish, so here is what each thing says.
 | Hide, mark as NSFW or edit a game | Right-click its cover: **Ocultar**, **Marcar NSFW**, **Editar** |
 | Open the settings or exit | Right-click the bar: **Ajustes**, **Cerrar** |
 | Add a folder with games | **Ajustes**, **Carpetas**, **Agregar** |
-| Change the monitor, the columns or the start with Windows | **Ajustes**, **General** |
+| Change the monitor or the columns | **Ajustes**, **General** |
+| Make it start with Windows | **Ajustes**, **General**, **Iniciar con Windows**, **Guardar** |
 
 New and deleted games are noticed when the bar starts and each time the drawer opens.
 
 **It opens the wrong program?** Right-click the cover, **Editar**, and choose another one in **Programa o dirección**. Leave it empty to go back to the automatic one. If it keeps choosing an installer or a tool, add part of its name in **Exclusiones**.
 
 **A store installed a game in one of your own folders?** The folder stays yours and the game is listed with the others in it. If a store detected the folder first, add it by hand in **Carpetas**.
+
+### Start with Windows
+
+It is off until you turn it on:
+
+1. Put `Ludus.exe` in the folder where it will stay, and open it from there.
+2. Right-click the bar, **Ajustes**, **General**.
+3. Check **Iniciar con Windows** and press **Guardar**.
+
+If you move the program later, open it once from its new folder. If it still does not start, look for Ludus in the **Startup apps** of the Windows Task Manager: it may be disabled there.
+
+For temperatures and FPS from the start, make HWiNFO and RivaTuner start with Windows too, each one in its own settings.
 
 ## Folders and names
 

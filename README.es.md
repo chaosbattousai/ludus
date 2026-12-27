@@ -48,7 +48,8 @@ HWiNFO y RivaTuner son programas gratuitos de otros autores. Ludus no los incluy
 1. Descarga el zip de [Releases](../../releases) y descomprímelo donde quieras tenerlo.
 2. Abre `Ludus.exe`. Los juegos de tus tiendas aparecen solos.
 3. Si tienes juegos sin tienda, agrega su carpeta: clic derecho en la barra, **Ajustes**, **Carpetas**, **Agregar**.
-4. Para las temperaturas y los FPS, configura [HWiNFO y RivaTuner](#indicadores).
+4. Para tener la barra cada vez que enciendes la computadora, haz que [inicie con Windows](#iniciar-con-windows).
+5. Para las temperaturas y los FPS, configura [HWiNFO y RivaTuner](#indicadores).
 
 Windows puede avisar que no conoce el programa, porque no está firmado. Elige **Más información** y luego **Ejecutar de todas formas**. Si prefieres, [compílalo tú](#compilar).
 
@@ -61,13 +62,26 @@ Windows puede avisar que no conoce el programa, porque no está firmado. Elige *
 | Ocultar, marcar como NSFW o editar un juego | Clic derecho en su portada |
 | Abrir los ajustes o salir | Clic derecho en la barra: **Ajustes**, **Cerrar** |
 | Agregar una carpeta con juegos | **Ajustes**, **Carpetas**, **Agregar** |
-| Cambiar el monitor, las columnas o el inicio con Windows | **Ajustes**, **General** |
+| Cambiar el monitor o las columnas | **Ajustes**, **General** |
+| Hacer que inicie con Windows | **Ajustes**, **General**, **Iniciar con Windows**, **Guardar** |
 
 Los juegos nuevos y los borrados se detectan al iniciar la barra y cada vez que abres el cajón.
 
 **¿Abre el programa equivocado?** Clic derecho en la portada, **Editar**, y elige otro en **Programa o dirección**. Vacío vuelve al automático. Si siempre elige un instalador o una utilidad, agrega parte de su nombre en **Exclusiones**.
 
 **¿Una tienda instaló un juego en una de tus carpetas?** La carpeta sigue siendo tuya y el juego aparece junto a los demás. Si la tienda detectó la carpeta primero, agrégala a mano en **Carpetas**.
+
+### Iniciar con Windows
+
+Está apagado hasta que lo actives:
+
+1. Pon `Ludus.exe` en la carpeta donde se va a quedar y ábrelo desde ahí.
+2. Clic derecho en la barra, **Ajustes**, **General**.
+3. Marca **Iniciar con Windows** y pulsa **Guardar**.
+
+Si después mueves el programa, ábrelo una vez desde su nueva carpeta. Si aun así no inicia, busca Ludus en las **Aplicaciones de arranque** del Administrador de tareas: puede estar deshabilitado ahí.
+
+Para tener temperaturas y FPS desde el inicio, haz que HWiNFO y RivaTuner también inicien con Windows, cada uno en su propia configuración.
 
 ## Carpetas y nombres
 
