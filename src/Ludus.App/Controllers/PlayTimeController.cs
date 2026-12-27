@@ -31,11 +31,8 @@ public class PlayTimeController(
             {
                 var known = folders.List();
                 var stores = platforms.List();
-                var places = new Dictionary<long, string>();
-                foreach (var game in games.List().Where(g => g.IsInstalled))
-                {
-                    if (GameFolders.Of(game, known, stores) is { } folder) places[game.Id] = folder;
-                }
+                var places = games.List().Where(g => g.IsInstalled)
+                    .SelectMany(g => GameFolders.Of(g, known, stores).Select(folder => (g, folder))).ToList();
 
                 Save(_counter.Look(GameFolders.Running(places, programs.List()), clock.GetUtcNow()));
                 _hasFailed = false;
@@ -70,6 +67,20 @@ public class PlayTimeController(
 
     private void Save(IReadOnlyDictionary<long, long> seconds)
     {
-        foreach (var (id, more) in seconds) games.Modify(id, g => g with { PlaySeconds = g.PlaySeconds + more });
+        List<Exception> failures = [];
+        foreach (var (id, more) in seconds)
+        {
+            try
+            {
+                games.Modify(id, g => g with { PlaySeconds = g.PlaySeconds + more });
+            }
+            catch (Exception ex)
+            {
+                _counter.PutBack(id, more);
+                failures.Add(ex);
+            }
+        }
+
+        if (failures.Count > 0) throw new AggregateException(failures);
     }
 }

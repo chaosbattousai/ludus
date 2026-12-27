@@ -69,8 +69,12 @@ internal sealed class FakeGames(params Game[] seed) : IGameRepository
 
     public void Update(Game game) => _items[_items.FindIndex(g => g.Id == game.Id)] = game;
 
+    /// <summary>What saving throws, for a game.</summary>
+    public Func<long, Exception?>? Failure { get; set; }
+
     public bool Modify(long id, Func<Game, Game> change)
     {
+        if (Failure?.Invoke(id) is { } failure) throw failure;
         if (Get(id) is not { } game || change(game) is var changed && changed == game) return false;
         Update(changed);
         return true;

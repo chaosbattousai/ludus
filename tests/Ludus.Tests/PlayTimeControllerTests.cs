@@ -101,6 +101,23 @@ public class PlayTimeControllerTests
     }
 
     [Fact]
+    public void What_could_not_be_saved_is_saved_later_and_the_rest_at_once()
+    {
+        _games.Add(Make.ManualGame(0, "Other"));
+        var others = @"J:\Games\Other\game.exe";
+        _games.Failure = id => id == 1 ? new InvalidOperationException() : null;
+        Look(5, Program, others);
+        Assert.Equal((100L, 60L), (Seconds(), Seconds(3)));
+        Assert.Single(_errors);
+        // The game ends while it still fails.
+        Look(2);
+        Assert.Equal(100, Seconds());
+        _games.Failure = null;
+        Look(1);
+        Assert.Equal((160L, 60L), (Seconds(), Seconds(3)));
+    }
+
+    [Fact]
     public void Two_minutes_are_saved_while_the_game_goes_on()
     {
         Look(9, Program);

@@ -1,3 +1,4 @@
+using System.IO;
 using Ludus.Data;
 using Ludus.Domain;
 using Microsoft.Data.Sqlite;
@@ -145,5 +146,54 @@ public sealed class TagRepositoryTests : IDisposable
         Assert.Equal((10, 10), (settings.Get().SteamTagLimit, settings.GetDefaults().SteamTagLimit));
         settings.Save(settings.Get() with { SteamTagLimit = 4 });
         Assert.Equal((4, 10), (settings.Get().SteamTagLimit, settings.GetDefaults().SteamTagLimit));
+    }
+
+    [Fact]
+    public void The_hours_arrive_without_touching_the_games_nor_what_the_user_did_with_the_tags()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "Ludus.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var old = new Database(Path.Combine(folder, "drawer.db"));
+            var scripts = typeof(Database).Assembly.GetManifestResourceNames().Where(n => n.EndsWith(".sql") && !n.EndsWith("011_play_time.sql")).Order(StringComparer.Ordinal);
+            foreach (var name in scripts)
+            {
+                using var script = new StreamReader(typeof(Database).Assembly.GetManifestResourceStream(name)!);
+                old.Execute(script.ReadToEnd());
+                old.Execute("INSERT INTO schema_versions VALUES ($name, '2026-12-27T12:00:00.0000000')", ("$name", name["Ludus.Data.Migrations.".Length..]));
+            }
+
+            old.Execute(
+                """
+                UPDATE tags SET name = 'Mine' WHERE code = 'racing';
+                INSERT INTO tag_steam_tags SELECT id, 21 FROM tags WHERE code = 'racing';
+                INSERT INTO tags (id, name) VALUES (99, 'Driving');
+                INSERT INTO tag_steam_tags VALUES (99, 1644);
+                INSERT INTO games (id, platform_id, external_id, name, is_name_custom, launch_target, is_cover_custom, is_installed, is_hidden, is_nsfw, is_nsfw_decided, is_detected, is_favorite)
+                    VALUES (7, 1, '10', 'Sifu', 0, 'steam://rungameid/10', 0, 1, 0, 0, 1, 1, 1);
+                INSERT INTO game_tag_decisions (game_id, tag_id, is_on) VALUES (7, 99, 1);
+                """);
+            var before = new TagRepository(old).List();
+
+            old.Migrate();
+
+            var tags = new TagRepository(old);
+            foreach (var tag in before)
+            {
+                var now = tags.Get(tag.Id)!;
+                Assert.Equal((tag.Code, tag.Name), (now.Code, now.Name));
+                Assert.Equal(tag.SteamTagIds.Where(id => tag.Code != "racing" || id != 1644), now.SteamTagIds);
+            }
+
+            Assert.Equal([new TagDecision(7, 99, true)], tags.Decisions());
+            var game = Assert.Single(new GameRepository(old).List());
+            Assert.Equal(("Sifu", true, 0L), (game.Name, game.IsFavorite, game.PlaySeconds));
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            Directory.Delete(folder, recursive: true);
+        }
     }
 }

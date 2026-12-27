@@ -196,6 +196,7 @@ El PIN evita miradas curiosas, no a alguien decidido: los juegos siguen visibles
 
 - No hay datos de GPU para NVIDIA ni Intel, ni temperatura del CPU para Intel.
 - Epic, GOG y Battle.net no se detectan. Sus juegos se pueden agregar como carpeta o uno por uno.
+- No se cuentan las horas de un juego agregado con una dirección, un acceso directo o el programa de su tienda.
 - Al terminar un juego de EA o de Ubisoft, puede cerrarse una vez la ventana de la tienda que tú abras en los 30 segundos siguientes. Se apaga en **Ajustes**, **General**, **Cerrar la tienda al salir**.
 - Si creas una biblioteca de Steam en una de tus carpetas, la carpeta pasa a Steam y tus otros juegos de ahí salen del cajón.
 

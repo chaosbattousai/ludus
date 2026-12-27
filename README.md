@@ -196,6 +196,7 @@ The PIN stops curious eyes, not a determined person: the games are still visible
 
 - No GPU data for NVIDIA or Intel, and no CPU temperature for Intel.
 - Epic, GOG and Battle.net are not detected. Their games can be added as a folder or one by one.
+- The hours are not counted for a game added with an address, a shortcut or the program of its store.
 - When an EA or Ubisoft game ends, a window that you opened yourself in the next 30 seconds may be closed once. This can be turned off in **Settings**, **General**, **Close the store on exit**.
 - If a Steam library is created in one of your own folders, the folder becomes part of Steam and your other games in it leave the drawer.
 

@@ -30,6 +30,9 @@ public class PlayCounter
     /// <returns>What was not saved yet, by game.</returns>
     public IReadOnlyDictionary<long, long> Flush() => Take(_ => true);
 
+    /// <summary>For what could not be saved: it goes with the next ones.</summary>
+    public void PutBack(long id, long seconds) => _unsaved[id] = _unsaved.GetValueOrDefault(id) + TimeSpan.FromSeconds(seconds);
+
     private Dictionary<long, long> Take(Func<long, bool> isWanted)
     {
         var taken = new Dictionary<long, long>();

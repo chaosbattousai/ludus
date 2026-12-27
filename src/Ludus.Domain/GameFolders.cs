@@ -10,6 +10,24 @@ public static class GameFolders
 
     private static readonly string[] Shortcuts = [".lnk", ".url"];
 
+    // They stay open when the game ends, or without any game.
+    private static readonly string[] Stores =
+    [
+        "steam.exe", "EpicGamesLauncher.exe", "Battle.net.exe", "Battle.net Launcher.exe", "GalaxyClient.exe", "EADesktop.exe", "EALauncher.exe",
+        "Origin.exe", "UbisoftConnect.exe", "upc.exe", "Uplay.exe", "RiotClientServices.exe", "RiotClientUx.exe", "XboxPcApp.exe"
+    ];
+
+    private static readonly string Windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+
+    // Where programs of all kinds are kept side by side.
+    private static readonly string[] Shared =
+    [
+        Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
+        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + @"\Downloads",
+        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)
+    ];
+
     public static IReadOnlyList<string> For(
         IReadOnlyList<Game> games, IReadOnlyList<LibraryFolder> folders, IReadOnlyList<Platform> platforms)
     {
@@ -32,44 +50,69 @@ public static class GameFolders
         return libraries.Concat(programs).Concat(packages).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    /// <summary>The folder of one game, or null when it is not known, or when its store already counts its time.</summary>
-    public static string? Of(Game game, IReadOnlyList<LibraryFolder> folders, IReadOnlyList<Platform> platforms)
+    /// <summary>
+    /// Where the programs of one game run from: folders, or the program itself when its folder has other things too.
+    /// Empty when it is not known, or when its store already counts its time.
+    /// </summary>
+    public static IReadOnlyList<string> Of(Game game, IReadOnlyList<LibraryFolder> folders, IReadOnlyList<Platform> platforms)
     {
-        var platform = platforms.FirstOrDefault(p => p.Id == game.PlatformId)?.Code;
-        if (!game.IsDetected) return FolderOfProgram(game.LaunchTarget);
-        if (platform == Platforms.Steam) return null;
-        if (platform == Platforms.Xbox) return game.ExternalId is { } package ? AnyPackage + package : null;
+        if (!game.IsDetected) return PlaceOfProgram(game.LaunchTarget, folders) is { } place ? [place] : [];
 
+        var platform = platforms.FirstOrDefault(p => p.Id == game.PlatformId)?.Code;
+        if (platform == Platforms.Steam) return [];
+
+        List<string> found = [];
+        // Windows may name the package of a game of Xbox, or the folder where its files are.
+        if (platform == Platforms.Xbox && game.ExternalId is { } package) found.Add(AnyPackage + package);
         // A copied game is known by the name of its folder.
         var name = platform == Platforms.None ? game.ExternalId : game.FolderName;
-        return name is not null && folders.FirstOrDefault(f => f.Id == game.LibraryFolderId) is { } library
-            ? $@"{FolderPath.Normalize(library.Path)}\{name}"
-            : null;
+        if (name is not null && folders.FirstOrDefault(f => f.Id == game.LibraryFolderId) is { } library)
+        {
+            found.Add($@"{FolderPath.Normalize(library.Path)}\{name}");
+        }
+
+        return found;
     }
 
-    /// <returns>Null when the program is not in a folder of its own, or is a shortcut to one that is somewhere else.</returns>
-    private static string? FolderOfProgram(string target) =>
-        target.Length > 3 && target[1] == ':' && target.LastIndexOf('\\') is > 2 and var end &&
-        !Shortcuts.Any(s => target.EndsWith(s, StringComparison.OrdinalIgnoreCase))
-            ? target[..end]
-            : null;
+    /// <returns>Null for what is not a game: a shortcut, a store or a program of Windows would count the whole day.</returns>
+    private static string? PlaceOfProgram(string target, IReadOnlyList<LibraryFolder> folders)
+    {
+        var end = target.LastIndexOf('\\');
+        if (target.Length <= 3 || target[1] != ':' || end <= 2) return null;
+        if (Shortcuts.Any(s => target.EndsWith(s, StringComparison.OrdinalIgnoreCase))) return null;
+        if (Stores.Contains(target[(end + 1)..], StringComparer.OrdinalIgnoreCase) || FolderPath.Contains(Windows, target)) return null;
+
+        var folder = target[..end];
+        var isShared = Shared.Any(s => FolderPath.AreSame(s, folder)) ||
+            folders.Any(f => FolderPath.AreSame(f.Path, folder) || FolderPath.Contains(folder, f.Path));
+        return isShared ? target : folder;
+    }
 
     /// <summary>The games that those programs belong to.</summary>
-    /// <param name="folders">The one of each game.</param>
-    public static IReadOnlySet<long> Running(IReadOnlyDictionary<long, string> folders, IEnumerable<string> programs)
+    /// <param name="places">The ones of each game, from <see cref="Of"/>.</param>
+    public static IReadOnlySet<long> Running(IReadOnlyList<(Game Game, string Place)> places, IEnumerable<string> programs)
     {
         // The deepest first: a game may be inside the folder of another.
-        var byDepth = folders.OrderByDescending(f => f.Value.Length).ToList();
+        var byDepth = places.OrderByDescending(p => p.Place.Length).ToList();
         var running = new HashSet<long>();
-        foreach (var program in programs)
+        foreach (var group in programs.Select(p => (Program: p, Place: PlaceOf(p))).Where(p => p.Place is not null)
+            .GroupBy(p => FolderPath.Normalize(p.Place!), StringComparer.OrdinalIgnoreCase))
         {
-            var inPackage = InPackage(program);
-            var folder = byDepth.FirstOrDefault(f => Holds(f.Value, program, inPackage)).Value;
-            if (folder is null || (inPackage is null && !GameFolder.IsProgramOf(folder, program))) continue;
-            running.UnionWith(byDepth.Where(f => FolderPath.AreSame(f.Value, folder)).Select(f => f.Key));
+            var games = byDepth.Where(p => FolderPath.AreSame(p.Place, group.Key)).Select(p => p.Game).ToList();
+            // Of several games in one folder, the one whose own program is open. Otherwise nothing tells them apart.
+            var own = games.Where(g => group.Any(p => FolderPath.AreSame(p.Program, g.LaunchTarget))).ToList();
+            running.UnionWith((own.Count > 0 ? own : games).Select(g => g.Id));
         }
 
         return running;
+
+        string? PlaceOf(string program)
+        {
+            var inPackage = InPackage(program);
+            var place = byDepth.FirstOrDefault(p => FolderPath.AreSame(p.Place, program) || Holds(p.Place, program, inPackage)).Place;
+            var isInstaller = place is not null && FolderPath.Contains(place, program) && !GameFolder.IsProgramOf(place, program);
+            return isInstaller ? null : place;
+        }
     }
 
     /// <summary>Whether a running program is one of the games.</summary>
