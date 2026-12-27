@@ -26,7 +26,7 @@ public class CoverService(
                 // Read at its turn: the ones before it may have taken long.
                 if (games.Get(id) is { IsInstalled: true } game)
                 {
-                    changed |= await Fill(game, game.IsDetected && game.PlatformId == steamId ? game.ExternalId : null, ct);
+                    changed |= await Fill(game, game.IsDetected && game.PlatformId == steamId ? game.ExternalId : null, onChange, ct);
                     if (games.Get(id) != game) onChange?.Invoke();
                 }
             }
@@ -40,7 +40,7 @@ public class CoverService(
     }
 
     /// <param name="steamAppId">Null for a game that Steam did not report.</param>
-    private async Task<bool> Fill(Game game, string? steamAppId, CancellationToken ct)
+    private async Task<bool> Fill(Game game, string? steamAppId, Action? onChange, CancellationToken ct)
     {
         var changed = false;
         if (steamAppId is not null && NeedsCover(game))
@@ -62,7 +62,12 @@ public class CoverService(
         {
             details = await store.GetDetails(appId, ct);
             asked = true;
-            if (details is not null) changed |= SaveMark(game.Id, details.IsAdult);
+            if (details is not null && SaveMark(game.Id, details.IsAdult))
+            {
+                changed = true;
+                // The cover may take long, and an adult game must leave the screen now.
+                if (details.IsAdult && NeedsCover(game)) onChange?.Invoke();
+            }
         }
 
         if (appId is not null && NeedsCover(game))

@@ -125,6 +125,9 @@ public partial class DrawerWindow : Window, IDrawerView
 
     public void ShowPick(DrawerItem item, bool hasOthers)
     {
+        var wasOpen = _pick is not null;
+        PinPanel.Visibility = Visibility.Collapsed;
+        PinBox.Clear();
         AnotherButton.IsEnabled = hasOthers;
         _pick = item.Game;
         PickName.Text = item.Game.Name;
@@ -132,7 +135,8 @@ public partial class DrawerWindow : Window, IDrawerView
         // Hidden and not collapsed: it keeps its place in the list.
         Scroller.Visibility = Visibility.Hidden;
         PickPanel.Visibility = Visibility.Visible;
-        PlayButton.Focus();
+        // After "another" the focus stays there, or a second Enter would start the game.
+        if (!wasOpen || !hasOthers) PlayButton.Focus();
         if (item.CoverPath is { } path) _ = ShowPickCover(item.Game, path);
     }
 
@@ -155,6 +159,8 @@ public partial class DrawerWindow : Window, IDrawerView
 
     public void AskPin(PinPrompt prompt)
     {
+        // Closing it later would take the focus away in the middle of the PIN.
+        ClosePick();
         PinLabel.Text = prompt switch { PinPrompt.New => Texts.Get("pin.new"), PinPrompt.Repeat => Texts.Get("pin.repeat"), _ => "PIN" };
         PinError.Text = "";
         PinBox.Clear();

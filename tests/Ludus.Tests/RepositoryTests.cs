@@ -168,6 +168,13 @@ public sealed class RepositoryTests : IDisposable
     }
 
     [Fact]
+    public void An_order_of_a_later_version_is_read_as_the_usual_one()
+    {
+        _temp.Database.Execute("UPDATE settings SET game_order = 'play_time'");
+        Assert.Equal(GameOrder.LastPlayed, new SettingsRepository(_temp.Database).Get().Order);
+    }
+
+    [Fact]
     public void A_favorite_is_kept()
     {
         var games = new GameRepository(_temp.Database);

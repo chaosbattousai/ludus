@@ -586,6 +586,27 @@ public class DrawerControllerTests
     }
 
     [Fact]
+    public void A_random_game_is_taken_from_what_is_known_now()
+    {
+        _controller.Toggle();
+        // Marked by the scan, which has not told the drawer yet.
+        _games.Modify(2, g => g with { IsNsfw = true });
+        for (var i = 0; i < 4; i++) _view.Random();
+        Assert.All(_view.Picks, name => Assert.Equal("Alpha", name));
+        Assert.Equal(["Alpha"], _view.Names);
+    }
+
+    [Fact]
+    public void Closing_the_lock_takes_a_NSFW_random_game_off_the_screen()
+    {
+        OpenUnlocked();
+        _view.Random();
+        Assert.StartsWith("Secret", _view.Pick!.Name);
+        _view.SwitchOff();
+        Assert.Null(_view.Pick);
+    }
+
+    [Fact]
     public void Clearing_the_filters_shows_every_game_again()
     {
         _controller.Toggle();

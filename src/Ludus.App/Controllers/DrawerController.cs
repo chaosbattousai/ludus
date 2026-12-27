@@ -169,6 +169,7 @@ public class DrawerController
     /// <summary>One of the games being shown, and not the same twice in a row.</summary>
     private void Pick()
     {
+        Reload();
         var others = _shown.Where(i => i.Game.Id != _picked).ToList();
         var choices = others.Count > 0 ? others : _shown;
         if (choices.Count == 0) return;

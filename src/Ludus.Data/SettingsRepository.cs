@@ -54,6 +54,7 @@ public class SettingsRepository(Database database) : ISettingsRepository
             {
                 Language = Database.ToNullableText(r, 8),
                 Theme = Database.ToNullableText(r, 9) is { } theme ? Enum.Parse<Theme>(theme, ignoreCase: true) : null,
-                Order = Orders.First(o => o.Value == r.GetString(10)).Key
+                // One of a later version is read as the usual one.
+                Order = Orders.FirstOrDefault(o => o.Value == r.GetString(10)).Key
             }).Single();
 }

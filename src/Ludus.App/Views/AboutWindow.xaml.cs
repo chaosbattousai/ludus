@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Navigation;
 using Ludus.Domain;
@@ -36,11 +37,24 @@ public partial class AboutWindow : Window
 
     private void OnLink(object sender, RequestNavigateEventArgs e)
     {
-        Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true })?.Dispose();
         e.Handled = true;
+        Try(() => Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true })?.Dispose(), Texts.Get("about.link_failed"));
     }
 
-    private void OnCopy(object sender, RoutedEventArgs e) => Clipboard.SetDataObject(_about.ToText(), true);
+    private void OnCopy(object sender, RoutedEventArgs e) => Try(() => Clipboard.SetDataObject(_about.ToText(), true), Texts.Get("about.copy_failed"));
+
+    /// <summary>Another program may hold the clipboard, and there may be no browser.</summary>
+    private void Try(Action action, string message)
+    {
+        try
+        {
+            action();
+        }
+        catch (ExternalException)
+        {
+            MessageBox.Show(this, message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
 
     private void OnClose(object sender, RoutedEventArgs e) => Close();
 }

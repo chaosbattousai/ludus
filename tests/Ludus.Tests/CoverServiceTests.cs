@@ -63,6 +63,22 @@ public sealed class CoverServiceTests : IDisposable
     private void LocalCopy(byte[] image) => _temp.Write(@"Steam\appcache\librarycache\10\header.jpg", image);
 
     [Fact]
+    public async Task An_adult_mark_is_told_before_the_cover_is_downloaded()
+    {
+        _games = new FakeGames(Make.SteamGame(10, "Ten"));
+        _store.Details["10"] = new StoreDetails(Header, true);
+        _store.Images[Direct] = Images.Jpeg(2);
+        var requestsWhenTold = -1;
+        await new CoverService(_games, new FakePlatforms(Make.Steam, Make.None), _store, _files, _settings, _clock)
+            .FillMissing(CancellationToken.None, () =>
+            {
+                if (requestsWhenTold < 0 && Stored.IsNsfw) requestsWhenTold = _store.Calls.Count;
+            });
+        Assert.Equal(["details 10", Direct], _store.Calls);
+        Assert.Equal(1, requestsWhenTold);
+    }
+
+    [Fact]
     public async Task The_local_copy_makes_no_request()
     {
         _games = new FakeGames(Undressed);

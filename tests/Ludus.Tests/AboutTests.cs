@@ -33,25 +33,12 @@ public class AboutTests
     public void The_window_opens_and_shows_the_commit_only_when_there_is_one(string build, Visibility expected)
     {
         Visibility? shown = null;
-        Exception? error = null;
-        // The windows need a thread of their own kind.
-        var thread = new Thread(() =>
+        OnScreenThread.Run(() =>
         {
-            try
-            {
-                var window = new AboutWindow(AboutInfo.Of(build, "10.0.1", "10.0.26300"), "motto", "author");
-                shown = window.CommitText.Visibility;
-                window.Close();
-            }
-            catch (Exception ex)
-            {
-                error = ex;
-            }
+            var window = new AboutWindow(AboutInfo.Of(build, "10.0.1", "10.0.26300"), "motto", "author");
+            shown = window.CommitText.Visibility;
+            window.Close();
         });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        Assert.Null(error);
         Assert.Equal(expected, shown);
     }
 }
