@@ -62,7 +62,7 @@ Windows puede avisar que no conoce el programa, porque no está firmado. Elige *
 | Iniciar un juego | Clic en su portada |
 | Tener un juego siempre arriba | Clic derecho en su portada: **Agregar a favoritos**. Con favoritos, el cajón tiene un filtro para ellos |
 | Cambiar el orden | El botón junto al buscador: **Última sesión** o **Nombre** |
-| No saber qué jugar | Las flechas cruzadas junto al buscador: un juego al azar entre los que se ven |
+| No saber qué jugar | El dado junto al buscador: un juego al azar entre los que se ven |
 | Ocultar, marcar como NSFW o editar un juego | Clic derecho en su portada |
 | Abrir los ajustes, ver la versión o salir | Clic derecho en la barra: **Ajustes**, **Acerca de**, **Cerrar** |
 | Agregar una carpeta con juegos | **Ajustes**, **Carpetas**, **Agregar** |

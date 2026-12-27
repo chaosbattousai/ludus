@@ -35,6 +35,8 @@ public partial class DrawerWindow : Window, IDrawerView
     public event Action? FavoritesFilterRequested;
     public event Action<GameOrder>? OrderRequested;
     public event Action? RandomRequested;
+    public event Action<Game>? PickAccepted;
+    public event Action? FiltersCleared;
     public event Action? QueryChanged;
     public event Action? NsfwRequested;
     public event Action? NsfwDismissed;
@@ -109,6 +111,8 @@ public partial class DrawerWindow : Window, IDrawerView
 
         Tiles.ItemsSource = tiles;
         Empty.Visibility = tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ClearButton.Visibility = total > 0 ? Visibility.Visible : Visibility.Collapsed;
+        RandomButton.IsEnabled = tiles.Count > 0;
         _ = LoadCovers(tiles);
     }
 
@@ -119,8 +123,9 @@ public partial class DrawerWindow : Window, IDrawerView
         OrderText.Text = tools.Order == GameOrder.Name ? Texts.Get("drawer.order_name") : Texts.Get("drawer.order_last_played");
     }
 
-    public void ShowPick(DrawerItem item)
+    public void ShowPick(DrawerItem item, bool hasOthers)
     {
+        AnotherButton.IsEnabled = hasOthers;
         _pick = item.Game;
         PickName.Text = item.Game.Name;
         PickCover.ImageSource = null;
@@ -137,7 +142,7 @@ public partial class DrawerWindow : Window, IDrawerView
         if (_pick == game) PickCover.ImageSource = cover;
     }
 
-    private void HidePick()
+    public void ClosePick()
     {
         if (_pick is null) return;
         _pick = null;
@@ -165,7 +170,7 @@ public partial class DrawerWindow : Window, IDrawerView
 
     public void ShowNsfwState(bool isOn)
     {
-        HidePick();
+        ClosePick();
         PinPanel.Visibility = Visibility.Collapsed;
         PinBox.Clear();
         NsfwSwitch.IsChecked = isOn;
@@ -205,7 +210,7 @@ public partial class DrawerWindow : Window, IDrawerView
         base.OnPreviewKeyDown(e);
         if (e.Key != Key.Escape) return;
         if (PinPanel.IsVisible) ShowNsfwState(false);
-        else if (_pick is not null) HidePick();
+        else if (_pick is not null) ClosePick();
         else Dismiss();
         e.Handled = true;
     }
@@ -240,7 +245,7 @@ public partial class DrawerWindow : Window, IDrawerView
     private void OnQuery(object sender, TextChangedEventArgs e)
     {
         if (!IsVisible) return;
-        HidePick();
+        ClosePick();
         Scroller.ScrollToTop();
         QueryChanged?.Invoke();
     }
@@ -271,14 +276,23 @@ public partial class DrawerWindow : Window, IDrawerView
 
     private void OnPlayPick(object sender, RoutedEventArgs e)
     {
-        if (_pick is { } game) GameChosen?.Invoke(game);
+        if (_pick is { } game) PickAccepted?.Invoke(game);
+    }
+
+    private void OnClosePick(object sender, RoutedEventArgs e) => ClosePick();
+
+    private void OnClearFilters(object sender, RoutedEventArgs e)
+    {
+        SearchBox.Clear();
+        FiltersCleared?.Invoke();
+        SearchBox.Focus();
     }
 
     private void OnRandom(object sender, RoutedEventArgs e) => RandomRequested?.Invoke();
 
     private void OnFavoritesFilter(object sender, RoutedEventArgs e)
     {
-        HidePick();
+        ClosePick();
         Scroller.ScrollToTop();
         FavoritesFilterRequested?.Invoke();
     }
@@ -295,7 +309,7 @@ public partial class DrawerWindow : Window, IDrawerView
 
     private void Sort(GameOrder order)
     {
-        HidePick();
+        ClosePick();
         Scroller.ScrollToTop();
         OrderRequested?.Invoke(order);
     }

@@ -16,6 +16,8 @@ public class DrawerControllerTests
         public event Action? FavoritesFilterRequested;
         public event Action<GameOrder>? OrderRequested;
         public event Action? RandomRequested;
+        public event Action<Game>? PickAccepted;
+        public event Action? FiltersCleared;
         public event Action? QueryChanged;
         public event Action? NsfwRequested;
         public event Action? NsfwDismissed;
@@ -37,6 +39,8 @@ public class DrawerControllerTests
         public List<string> Errors { get; } = [];
         public DrawerTools? Tools { get; private set; }
         public List<string> Picks { get; } = [];
+        public Game? Pick { get; private set; }
+        public bool PickHasOthers { get; private set; }
 
         public void Open(PixelRect bar, int columns, int total)
         {
@@ -54,7 +58,13 @@ public class DrawerControllerTests
         }
 
         public void ShowTools(DrawerTools tools) => Tools = tools;
-        public void ShowPick(DrawerItem item) => Picks.Add(item.Game.Name);
+        public void ShowPick(DrawerItem item, bool hasOthers)
+        {
+            Picks.Add(item.Game.Name);
+            (Pick, PickHasOthers) = (item.Game, hasOthers);
+        }
+
+        public void ClosePick() => Pick = null;
         public void AskPin(PinPrompt prompt) => (Prompt, PinError) = (prompt, null);
         public void ShowPinError(string message) => PinError = message;
         public void ShowNsfwState(bool isOn) => (NsfwOn, Prompt) = (isOn, null);
@@ -81,6 +91,8 @@ public class DrawerControllerTests
         public void FilterFavorites() => FavoritesFilterRequested?.Invoke();
         public void Sort(GameOrder order) => OrderRequested?.Invoke(order);
         public void Random() => RandomRequested?.Invoke();
+        public void PlayPick() => PickAccepted?.Invoke(Pick!);
+        public void ClearFilters() { Query = ""; FiltersCleared?.Invoke(); }
     }
 
     /// <summary>Ends when the test says so.</summary>
@@ -521,8 +533,68 @@ public class DrawerControllerTests
         _view.Random();
         _view.Random();
         Assert.Equal(["Beta", "Beta"], _view.Picks);
+        Assert.False(_view.PickHasOthers);
         _view.Type("nothing like this");
         _view.Random();
         Assert.Equal(2, _view.Picks.Count);
+        _view.Type("");
+        _view.Random();
+        Assert.True(_view.PickHasOthers);
+    }
+
+    [Fact]
+    public void Playing_the_random_game_starts_it_like_any_other()
+    {
+        _controller.Toggle();
+        _view.Type("bet");
+        _view.Random();
+        _view.PlayPick();
+        Assert.Equal(["Beta"], _launcher.Launched);
+        Assert.False(_view.IsOpen);
+        Assert.Equal(Now, Stored(2).LastPlayed);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    public void A_random_game_that_may_no_longer_be_shown_is_not_started(bool installed, bool hidden, bool nsfw)
+    {
+        _controller.Toggle();
+        _view.Type("bet");
+        _view.Random();
+        // Changed by something else, without telling the drawer.
+        _games.Modify(2, g => g with { IsInstalled = installed, IsHidden = hidden, IsNsfw = nsfw });
+        _view.PlayPick();
+        Assert.Empty(_launcher.Launched);
+        Assert.Null(_view.Pick);
+        Assert.True(_view.IsOpen);
+        Assert.Empty(_view.Names);
+    }
+
+    [Fact]
+    public void A_random_game_that_leaves_the_list_during_the_scan_leaves_the_screen()
+    {
+        _controller.Toggle();
+        _view.Type("bet");
+        _view.Random();
+        _sync.OnChange!();
+        Assert.NotNull(_view.Pick);
+        _games.Modify(2, g => g with { IsNsfw = true });
+        _sync.OnChange!();
+        Assert.Null(_view.Pick);
+    }
+
+    [Fact]
+    public void Clearing_the_filters_shows_every_game_again()
+    {
+        _controller.Toggle();
+        _view.Favorite(Stored(2));
+        _view.FilterFavorites();
+        _view.Type("alp");
+        Assert.Empty(_view.Names);
+        _view.ClearFilters();
+        Assert.False(_view.Tools!.OnlyFavorites);
+        Assert.Equal(["Beta", "Alpha"], _view.Names);
     }
 }

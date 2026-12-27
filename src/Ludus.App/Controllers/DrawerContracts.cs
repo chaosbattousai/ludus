@@ -24,6 +24,12 @@ public interface IDrawerView
     event Action? FavoritesFilterRequested;
     event Action<GameOrder>? OrderRequested;
     event Action? RandomRequested;
+
+    /// <summary>To start the game that was offered.</summary>
+    event Action<Game>? PickAccepted;
+
+    /// <summary>After the text was cleared.</summary>
+    event Action? FiltersCleared;
     event Action? QueryChanged;
     event Action? NsfwRequested;
     event Action? NsfwDismissed;
@@ -48,7 +54,9 @@ public interface IDrawerView
     void ShowTools(DrawerTools tools);
 
     /// <summary>Offers one game, without starting it.</summary>
-    void ShowPick(DrawerItem item);
+    /// <param name="hasOthers">False when it is the only one that can be offered.</param>
+    void ShowPick(DrawerItem item, bool hasOthers);
+    void ClosePick();
     void AskPin(PinPrompt prompt);
     void ShowPinError(string message);
     void ShowNsfwState(bool isOn);

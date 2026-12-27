@@ -53,6 +53,12 @@ public class DrawerController
         };
         drawer.OrderRequested += Sort;
         drawer.RandomRequested += Pick;
+        drawer.PickAccepted += LaunchPick;
+        drawer.FiltersCleared += () =>
+        {
+            _onlyFavorites = false;
+            Draw();
+        };
         drawer.NsfwRequested += AskPin;
         drawer.NsfwDismissed += Lock;
         drawer.PinEntered += EnterPin;
@@ -142,6 +148,8 @@ public class DrawerController
     {
         if (!_drawer.IsOpen) return;
         var all = Filter("");
+        // It was hidden, marked or uninstalled while it was being offered.
+        if (_picked is { } picked && all.All(g => g.Id != picked)) _drawer.ClosePick();
         // Without favorites the filter has no button to take it off.
         _onlyFavorites &= all.Any(g => g.IsFavorite);
         var tools = Tools(all);
@@ -166,7 +174,14 @@ public class DrawerController
         if (choices.Count == 0) return;
         var item = choices[Random.Shared.Next(choices.Count)];
         _picked = item.Game.Id;
-        _drawer.ShowPick(item);
+        _drawer.ShowPick(item, _shown.Count > 1);
+    }
+
+    /// <summary>The offer may have been on the screen for a while, so it is checked again.</summary>
+    private void LaunchPick(Game game)
+    {
+        Reload();
+        if (Filter("").FirstOrDefault(g => g.Id == game.Id) is { } current) Launch(current);
     }
 
     private void Launch(Game game)
