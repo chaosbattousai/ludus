@@ -40,6 +40,7 @@
   "drawer.order": "Orden",
   "drawer.order_last_played": "Última sesión",
   "drawer.order_name": "Nombre",
+  "drawer.order_play_time": "Horas jugadas",
   "drawer.play": "Jugar",
   "drawer.random": "Juego aleatorio",
   "drawer.remove_favorite": "Quitar de favoritos",
@@ -64,6 +65,7 @@
   "game.cover_link": "Enlace de la portada",
   "game.downloading": "Descargando",
   "game.hidden": "Oculto",
+  "game.hours": "Horas",
   "game.image_invalid": "Usa una imagen JPG o PNG de hasta 10 MB.",
   "game.images": "Imágenes",
   "game.installed": "Está instalado; ocúltalo.",
@@ -142,5 +144,7 @@
   "tags.sports": "Deportes",
   "tags.stealth": "Sigilo",
   "tags.strategy": "Estrategia",
-  "tags.survival": "Supervivencia"
+  "tags.survival": "Supervivencia",
+  "time.hours": "{0} h",
+  "time.minutes": "{0} min"
 }

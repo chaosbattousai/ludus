@@ -18,6 +18,7 @@ Una barra delgada para tu segundo monitor, con un cajón donde están todos tus 
 - Encuentra los juegos de **tus propias carpetas**: cada subcarpeta es un juego y Ludus elige su programa.
 - Toma las portadas de Steam para los juegos de todas las tiendas, así todas se ven iguales. También puedes usar tu propia imagen o pegar un enlace.
 - Pone a cada juego sus **etiquetas**, como acción o carreras, y filtra por ellas.
+- Sabe las **horas** de cada juego: Steam dice las de los suyos y Ludus cuenta las demás mientras está abierto.
 - Busca mientras escribes.
 - Muestra en la barra el **uso de CPU, GPU y RAM, las temperaturas y los FPS**.
 - Cierra la ventana que EA y Ubisoft Connect ponen en pantalla al terminar un juego.
@@ -66,7 +67,8 @@ Windows puede avisar que no conoce el programa, porque no está firmado. Elige *
 | Ver solo un tipo de juego | Las etiquetas bajo el buscador. Con varias, solo los juegos que las tienen todas |
 | Cambiar las etiquetas de un juego | Clic derecho en su portada: **Etiquetas**. Lo que cambies se conserva, diga lo que diga Steam |
 | Cambiar las etiquetas que hay | **Ajustes**, **Etiquetas**: sus nombres y las etiquetas de Steam que alimentan cada una |
-| Cambiar el orden | El botón junto al buscador: **Última sesión** o **Nombre** |
+| Cambiar el orden | El botón junto al buscador: **Última sesión**, **Nombre** u **Horas jugadas** |
+| Ver las horas de un juego | Deja el ratón sobre su portada, o mira en **Ajustes**, **Juegos** |
 | No saber qué jugar | El dado junto al buscador: un juego al azar entre los que se ven |
 | Ocultar, marcar como NSFW o editar un juego | Clic derecho en su portada |
 | Abrir los ajustes, ver la versión o salir | Clic derecho en la barra: **Ajustes**, **Acerca de**, **Cerrar** |

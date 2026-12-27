@@ -11,8 +11,9 @@
     <ListView x:Name="Rows" SelectionMode="Single" SelectionChanged="OnSelected" MouseDoubleClick="OnDoubleClick" AutomationProperties.Name="{views:Text app.games}">
       <ListView.View>
         <GridView AllowsColumnReorder="False">
-          <GridViewColumn Header="{views:Text common.name}" Width="400" DisplayMemberBinding="{Binding Row.Game.Name}"/>
-          <GridViewColumn Header="{views:Text game.platform}" Width="170" DisplayMemberBinding="{Binding Row.PlatformName}"/>
+          <GridViewColumn Header="{views:Text common.name}" Width="330" DisplayMemberBinding="{Binding Row.Game.Name}"/>
+          <GridViewColumn Header="{views:Text game.platform}" Width="150" DisplayMemberBinding="{Binding Row.PlatformName}"/>
+          <GridViewColumn Header="{views:Text game.hours}" Width="90" DisplayMemberBinding="{Binding Time}"/>
           <GridViewColumn Header="{views:Text game.state}" Width="190" DisplayMemberBinding="{Binding State}"/>
         </GridView>
       </ListView.View>

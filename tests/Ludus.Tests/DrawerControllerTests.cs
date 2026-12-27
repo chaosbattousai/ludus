@@ -534,7 +534,7 @@ public class DrawerControllerTests
     [Fact]
     public void The_order_chosen_is_used_and_remembered()
     {
-        _games.Modify(2, g => g with { LastPlayed = Now });
+        _games.Modify(2, g => g with { LastPlayed = Now, PlaySeconds = 60 });
         _controller.Toggle();
         Assert.Equal(GameOrder.LastPlayed, _view.Tools!.Order);
         Assert.Equal(["Beta", "Alpha"], _view.Names);
@@ -545,6 +545,8 @@ public class DrawerControllerTests
         _controller.Toggle();
         Assert.Equal(GameOrder.Name, _view.Tools!.Order);
         Assert.Equal(["Alpha", "Beta"], _view.Names);
+        _view.Sort(GameOrder.PlayTime);
+        Assert.Equal(["Beta", "Alpha"], _view.Names);
     }
 
     [Fact]

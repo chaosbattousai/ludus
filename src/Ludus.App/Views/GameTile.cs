@@ -14,6 +14,7 @@ public sealed class GameTile(DrawerItem item, double height) : INotifyPropertyCh
 
     public Game Game => item.Game;
     public string Name => item.Game.Name;
+    public string Tip => PlayTime.Text(item.Game.PlaySeconds) is { Length: > 0 } time ? $"{Name}{Environment.NewLine}{time}" : Name;
     public string PlatformCode => item.PlatformCode;
     public string? CoverPath => item.CoverPath;
     public string MarkText => item.Game.IsNsfw ? Texts.Get("drawer.unmark_nsfw") : Texts.Get("drawer.mark_nsfw");

@@ -18,6 +18,7 @@ A slim bar for your second monitor, with a drawer that holds every game you have
 - Finds the games in **your own folders**: each subfolder is a game, and Ludus chooses its program.
 - Gets the covers from Steam, for the games of every store, so they all look the same. You can also use your own image or paste a link.
 - Gives each game its **tags**, such as action or racing, and filters by them.
+- Knows the **hours** of each game: Steam says the ones of its games, and Ludus counts the rest while it is open.
 - Searches as you type.
 - Shows **CPU, GPU and RAM usage, temperatures and FPS** on the bar.
 - Closes the window that EA and Ubisoft Connect put on your screen when a game ends.
@@ -66,7 +67,8 @@ Windows may warn that it does not know the program, because it is not signed. Ch
 | Show only one kind of game | The tags below the search. With several, only the games that have them all |
 | Change the tags of a game | Right-click its cover: **Tags**. What you change is kept, whatever Steam says |
 | Change the tags there are | **Settings**, **Tags**: their names and the tags of Steam that feed each one |
-| Change the order | The button next to the search: **Last session** or **Name** |
+| Change the order | The button next to the search: **Last session**, **Name** or **Hours played** |
+| See the hours of a game | Rest the mouse on its cover, or look in **Settings**, **Games** |
 | Not know what to play | The die next to the search: a random game among the ones being shown |
 | Hide, mark as NSFW or edit a game | Right-click its cover: **Hide**, **Mark as NSFW**, **Edit** |
 | Open the settings, see the version or exit | Right-click the bar: **Settings**, **About**, **Exit** |

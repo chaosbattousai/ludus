@@ -110,6 +110,45 @@ public class DrawerWindowTests
         Assert.Equal(Visibility.Collapsed, window.PickTags.Visibility);
     });
 
+    [Fact]
+    public void The_hours_go_before_the_tags_of_the_random_game() => OnScreenThread.Run(() =>
+    {
+        var window = new DrawerWindow();
+        var played = Item with { Game = Item.Game with { PlaySeconds = 7200 } };
+        window.ShowPick(played, ["One"], true);
+        Assert.Equal("2 h · One", window.PickTags.Text);
+        window.ShowPick(played, [], true);
+        Assert.Equal(("2 h", Visibility.Visible), (window.PickTags.Text, window.PickTags.Visibility));
+    });
+
+    [Fact]
+    public void The_tip_of_a_cover_has_the_hours_below_the_name()
+    {
+        Assert.Equal("Alpha", new GameTile(Item, 100).Tip);
+        Assert.Equal($"Alpha{Environment.NewLine}45 min", new GameTile(Item with { Game = Item.Game with { PlaySeconds = 2700 } }, 100).Tip);
+    }
+
+    [Theory]
+    [InlineData(GameOrder.LastPlayed, "Última sesión")]
+    [InlineData(GameOrder.Name, "Nombre")]
+    [InlineData(GameOrder.PlayTime, "Horas jugadas")]
+    public void The_button_of_the_order_says_the_one_in_use(GameOrder order, string text) => OnScreenThread.Run(() =>
+    {
+        var window = new DrawerWindow();
+        window.ShowTools(new DrawerTools(false, false, order, []));
+        Assert.Equal(text, window.OrderText.Text);
+    });
+
+    [Fact]
+    public void The_menu_of_the_order_asks_for_the_one_chosen() => OnScreenThread.Run(() =>
+    {
+        var window = new DrawerWindow();
+        List<GameOrder> asked = [];
+        window.OrderRequested += asked.Add;
+        foreach (var item in window.OrderButton.ContextMenu!.Items.OfType<MenuItem>()) item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert.Equal([GameOrder.LastPlayed, GameOrder.Name, GameOrder.PlayTime], asked);
+    });
+
     [Theory]
     [InlineData("pin")]
     [InlineData("lock")]

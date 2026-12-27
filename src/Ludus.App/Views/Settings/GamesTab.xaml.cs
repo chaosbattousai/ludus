@@ -53,6 +53,8 @@ public partial class GamesTab : UserControl, ILibraryTab
 
     private sealed record Item(GameRow Row)
     {
+        public string Time => PlayTime.Text(Row.Game.PlaySeconds);
+
         public string State => string.Join(", ", States());
 
         private IEnumerable<string> States()

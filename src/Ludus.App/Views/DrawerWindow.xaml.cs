@@ -143,7 +143,12 @@ public partial class DrawerWindow : Window, IDrawerView
         FavoritesFilter.Visibility = tools.HasFavorites ? Visibility.Visible : Visibility.Collapsed;
         FavoritesFilter.IsChecked = tools.OnlyFavorites;
         ShowTagFilters(tools.Tags);
-        OrderText.Text = tools.Order == GameOrder.Name ? Texts.Get("drawer.order_name") : Texts.Get("drawer.order_last_played");
+        OrderText.Text = tools.Order switch
+        {
+            GameOrder.Name => Texts.Get("drawer.order_name"),
+            GameOrder.PlayTime => Texts.Get("drawer.order_play_time"),
+            _ => Texts.Get("drawer.order_last_played")
+        };
     }
 
     private void ShowTagFilters(IReadOnlyList<DrawerTag> tags)
@@ -229,8 +234,8 @@ public partial class DrawerWindow : Window, IDrawerView
         AnotherButton.IsEnabled = hasOthers;
         _pick = item.Game;
         PickName.Text = item.Game.Name;
-        PickTags.Text = string.Join(" · ", tags);
-        PickTags.Visibility = tags.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        PickTags.Text = string.Join(" · ", tags.Prepend(PlayTime.Text(item.Game.PlaySeconds)).Where(t => t.Length > 0));
+        PickTags.Visibility = PickTags.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         ClearPickCover();
         Fit();
         // Hidden and not collapsed: it keeps its place in the list.
@@ -540,6 +545,8 @@ public partial class DrawerWindow : Window, IDrawerView
     private void OnOrderByLastPlayed(object sender, RoutedEventArgs e) => Sort(GameOrder.LastPlayed);
 
     private void OnOrderByName(object sender, RoutedEventArgs e) => Sort(GameOrder.Name);
+
+    private void OnOrderByPlayTime(object sender, RoutedEventArgs e) => Sort(GameOrder.PlayTime);
 
     private void Sort(GameOrder order)
     {

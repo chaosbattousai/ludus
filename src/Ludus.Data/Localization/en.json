@@ -40,6 +40,7 @@
   "drawer.order": "Order",
   "drawer.order_last_played": "Last session",
   "drawer.order_name": "Name",
+  "drawer.order_play_time": "Hours played",
   "drawer.play": "Play",
   "drawer.random": "Random game",
   "drawer.remove_favorite": "Remove from favorites",
@@ -64,6 +65,7 @@
   "game.cover_link": "Link of the cover",
   "game.downloading": "Downloading",
   "game.hidden": "Hidden",
+  "game.hours": "Hours",
   "game.image_invalid": "Use a JPG or PNG image of up to 10 MB.",
   "game.images": "Images",
   "game.installed": "It is installed; hide it.",
@@ -142,5 +144,7 @@
   "tags.sports": "Sports",
   "tags.stealth": "Stealth",
   "tags.strategy": "Strategy",
-  "tags.survival": "Survival"
+  "tags.survival": "Survival",
+  "time.hours": "{0} h",
+  "time.minutes": "{0} min"
 }

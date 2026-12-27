@@ -210,6 +210,7 @@
           <ContextMenu>
             <MenuItem Header="{views:Text drawer.order_last_played}" Click="OnOrderByLastPlayed"/>
             <MenuItem Header="{views:Text drawer.order_name}" Click="OnOrderByName"/>
+            <MenuItem Header="{views:Text drawer.order_play_time}" Click="OnOrderByPlayTime"/>
           </ContextMenu>
         </Button.ContextMenu>
         <StackPanel Orientation="Horizontal">
@@ -283,7 +284,7 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <Button Style="{StaticResource GameTile}" Height="{Binding Height}" Click="OnGame"
-                    AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Name}">
+                    AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Tip}">
               <Button.ContextMenu>
                 <ContextMenu Opened="OnTileMenuOpened" Closed="OnTileMenuClosed">
                   <MenuItem Header="{Binding FavoriteText}" Click="OnFavorite"/>
