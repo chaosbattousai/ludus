@@ -138,6 +138,7 @@ public partial class App : Application
                 platforms, folders, games, settings),
             new CoverService(games, platforms, store, covers, settings, TimeProvider.System),
             new TagService(games, platforms, tags, store, new SteamTagClient(store), TimeProvider.System));
+        var playTime = new PlayTimeController(games, folders, platforms, new RunningPrograms(), TimeProvider.System, _log.Write);
         var pins = new PinRepository(database);
         var launcher = new StoreClosingLauncher(
             new ShellGameLauncher(), settings, folders, platforms, new GameProcesses(), new StoreWindows(),
@@ -216,11 +217,13 @@ public partial class App : Application
         bar.Closed += (_, _) =>
         {
             controller.Stop();
+            playTime.Stop();
             Shutdown();
         };
         controller.Start();
         drawer.Start();
         launcher.Resume(games.List());
+        _ = Poller.Run(PlayTimeController.Interval, playTime.Look, _log.Write);
     }
 
     private static AboutWindow NewAbout()

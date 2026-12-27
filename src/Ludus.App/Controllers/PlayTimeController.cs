@@ -1,0 +1,75 @@
+using Ludus.Domain;
+
+namespace Ludus.App.Controllers;
+
+public interface IRunningPrograms
+{
+    /// <summary>The path of each one, for the ones that Windows tells.</summary>
+    IReadOnlyList<string> List();
+}
+
+/// <summary>Counts the time of the games whose store does not say it, whoever started them.</summary>
+public class PlayTimeController(
+    IGameRepository games, ILibraryFolderRepository folders, IPlatformRepository platforms, IRunningPrograms programs, TimeProvider clock,
+    Action<Exception> logError)
+{
+    public static readonly TimeSpan Interval = TimeSpan.FromSeconds(15);
+
+    // The looks come from a thread and the end from another.
+    private readonly Lock _gate = new();
+    private readonly PlayCounter _counter = new();
+    private bool _isStopped;
+    private bool _hasFailed;
+
+    /// <returns>False when there is nothing left to do.</returns>
+    public bool Look()
+    {
+        lock (_gate)
+        {
+            if (_isStopped) return false;
+            try
+            {
+                var known = folders.List();
+                var stores = platforms.List();
+                var places = new Dictionary<long, string>();
+                foreach (var game in games.List().Where(g => g.IsInstalled))
+                {
+                    if (GameFolders.Of(game, known, stores) is { } folder) places[game.Id] = folder;
+                }
+
+                Save(_counter.Look(GameFolders.Running(places, programs.List()), clock.GetUtcNow()));
+                _hasFailed = false;
+            }
+            catch (Exception ex)
+            {
+                // Once, and not at each look.
+                if (!_hasFailed) logError(ex);
+                _hasFailed = true;
+            }
+
+            return true;
+        }
+    }
+
+    /// <summary>Saves what is left.</summary>
+    public void Stop()
+    {
+        lock (_gate)
+        {
+            _isStopped = true;
+            try
+            {
+                Save(_counter.Flush());
+            }
+            catch (Exception ex)
+            {
+                logError(ex);
+            }
+        }
+    }
+
+    private void Save(IReadOnlyDictionary<long, long> seconds)
+    {
+        foreach (var (id, more) in seconds) games.Modify(id, g => g with { PlaySeconds = g.PlaySeconds + more });
+    }
+}
