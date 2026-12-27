@@ -44,6 +44,7 @@ public partial class GeneralTab : UserControl, ITab
         ThemeBox.SelectedValue = settings.Theme?.ToString() ?? LikeWindows;
         ColumnsBox.Text = settings.Columns.ToString();
         IntervalBox.Text = settings.MeterIntervalSeconds.ToString();
+        TagLimitBox.Text = settings.SteamTagLimit.ToString();
         StartupBox.IsChecked = settings.StartWithWindows;
         CloseStoreBox.IsChecked = settings.CloseStoreWindow;
         ErrorText.Text = "";
@@ -54,6 +55,7 @@ public partial class GeneralTab : UserControl, ITab
         MonitorId = GeneralController.ChoiceToSave(_general.Get().MonitorId, _shownMonitor, MonitorBox.SelectedValue as string),
         Columns = Number(ColumnsBox),
         MeterIntervalSeconds = Number(IntervalBox),
+        SteamTagLimit = Number(TagLimitBox),
         StartWithWindows = StartupBox.IsChecked == true,
         CloseStoreWindow = CloseStoreBox.IsChecked == true,
         Language = GeneralController.ChoiceToSave(_general.Get().Language, _shownLanguage, LanguageBox.SelectedValue as string) is { Length: > 0 } language ? language : null,

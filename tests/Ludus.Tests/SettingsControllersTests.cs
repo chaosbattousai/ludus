@@ -17,6 +17,10 @@ public sealed class SettingsControllersTests : IDisposable
     private readonly GeneralController _general;
     private readonly PinController _pin;
     private readonly MetersController _meters;
+    private readonly TagRepository _tags;
+    private readonly GameRepository _games;
+    private readonly TagsController _tagsController;
+    private bool _unlocked;
     private int _changes;
 
     public SettingsControllersTests()
@@ -30,6 +34,10 @@ public sealed class SettingsControllersTests : IDisposable
         _pin = new PinController(_lock);
         _meters = new MetersController(new MeterRepository(_temp.Database));
         _meters.Changed += () => _changes++;
+        _tags = new TagRepository(_temp.Database);
+        _games = new GameRepository(_temp.Database);
+        _tagsController = new TagsController(_tags, _games, _settings, () => _unlocked);
+        _tagsController.Changed += () => _changes++;
     }
 
     public void Dispose()
@@ -45,6 +53,110 @@ public sealed class SettingsControllersTests : IDisposable
     }
 
     private string[] Codes => [.. _meters.List().Select(m => m.Code)];
+
+    private Tag Coded(string code) => _tags.List().Single(t => t.Code == code);
+
+    private long[] Listed => [.. _tagsController.List().Select(t => t.Id)];
+
+    [Fact]
+    public void A_new_tag_is_saved_with_its_name_trimmed_and_what_feeds_it()
+    {
+        Assert.Null(_tagsController.Save(null, "  Mine  ", [7, 9]));
+        var saved = _tags.List().Single(t => t.Code is null);
+        Assert.Equal("Mine", saved.Name);
+        Assert.Equal([7, 9], saved.SteamTagIds);
+        Assert.Contains(saved.Id, Listed);
+        Assert.Equal(1, _changes);
+    }
+
+    [Theory]
+    [InlineData("   ", "Falta el nombre.")]
+    [InlineData(" acción ", "Esa etiqueta ya está.")]
+    public void An_empty_or_repeated_tag_is_refused(string name, string message)
+    {
+        var before = _tags.List().Count;
+        Assert.Equal(message, _tagsController.Save(null, name, []));
+        Assert.Equal(before, _tags.List().Count);
+        Assert.Equal(0, _changes);
+    }
+
+    [Fact]
+    public void A_tag_of_the_program_saved_with_its_title_keeps_following_the_language()
+    {
+        var action = Coded("action");
+        Assert.Null(_tagsController.Save(action.Id, " " + action.Title + " ", [1]));
+        var saved = Coded("action");
+        Assert.Equal((action.Id, ""), (saved.Id, saved.Name));
+        Assert.Equal([1], saved.SteamTagIds);
+        Assert.Equal(1, _changes);
+    }
+
+    [Fact]
+    public void A_tag_of_the_program_with_another_name_keeps_its_code()
+    {
+        var action = Coded("action");
+        Assert.Null(_tagsController.Save(action.Id, "Punches", action.SteamTagIds));
+        Assert.Equal((action.Id, "Punches"), (Coded("action").Id, Coded("action").Name));
+        Assert.Null(_tagsController.Save(action.Id, "Punches", action.SteamTagIds));
+        Assert.Equal("Punches", Coded("action").Name);
+    }
+
+    [Fact]
+    public void Deleting_a_tag_takes_it_off_the_games()
+    {
+        var game = _games.Add(Make.ManualGame(0, "Alpha"));
+        _tagsController.Save(null, "Mine", []);
+        var id = _tags.List().Single(t => t.Code is null).Id;
+        _tags.Decide(new TagDecision(game, id, true));
+        _tagsController.Delete(id);
+        Assert.Null(_tags.Get(id));
+        Assert.Empty(_tags.Decisions());
+        Assert.Equal(2, _changes);
+    }
+
+    [Fact]
+    public void Locked_the_own_tag_of_a_NSFW_game_is_not_listed()
+    {
+        var game = _games.Add(Make.ManualGame(0, "Secret", nsfw: true));
+        _tagsController.Save(null, "Mine", []);
+        var id = _tags.List().Single(t => t.Code is null).Id;
+        _tags.Decide(new TagDecision(game, id, true));
+        Assert.DoesNotContain(id, Listed);
+        _unlocked = true;
+        Assert.Contains(id, Listed);
+    }
+
+    [Fact]
+    public void Locked_a_tag_that_the_limit_of_Steam_leaves_only_to_NSFW_games_is_not_listed()
+    {
+        var secret = _games.Add(Make.ManualGame(0, "Secret", nsfw: true));
+        var plain = _games.Add(Make.ManualGame(0, "Plain"));
+        _tagsController.Save(null, "Mine", [5]);
+        var id = _tags.List().Single(t => t.Code is null).Id;
+        _tags.SaveSteamTags(new GameSteamTags(secret, new DateTime(2026, 1, 1), [5]));
+        _tags.SaveSteamTags(new GameSteamTags(plain, new DateTime(2026, 1, 1), [6, 5]));
+        Assert.Contains(id, Listed);
+        _settings.Save(_settings.Get() with { SteamTagLimit = 1 });
+        Assert.DoesNotContain(id, Listed);
+    }
+
+    [Fact]
+    public void The_tags_of_Steam_are_in_the_language_in_use_by_name()
+    {
+        Assert.Empty(_tagsController.SteamTags());
+        _tags.SaveSteamTags("spanish", [new SteamTag(1, "Zeta"), new SteamTag(2, "alfa")]);
+        _tags.SaveSteamTags("english", [new SteamTag(3, "Other")]);
+        Assert.Equal(["alfa", "Zeta"], _tagsController.SteamTags().Select(t => t.Name));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(21)]
+    public void A_limit_of_tags_out_of_range_is_not_saved(int limit)
+    {
+        Assert.Equal("Etiquetas por juego: entre 1 y 20.", _general.Save(_general.Get() with { SteamTagLimit = limit }));
+        Assert.Equal(10, _settings.Get().SteamTagLimit);
+    }
 
     [Fact]
     public void Meters_are_hidden_and_shown()

@@ -184,6 +184,7 @@ public partial class App : Application
                 new GamesController(games, platforms, covers, links, () => nsfwLock.IsOpen, sync, _log.Write),
                 new FoldersController(folders, platforms, sync, _log.Write),
                 new ExclusionsController(excluded, sync, _log.Write),
+                new TagsController(tags, games, settings, () => nsfwLock.IsOpen),
                 new PlatformsController(platforms, games, sync, _log.Write),
                 meterSettings, general, new PinController(nsfwLock));
             open.Closed += (_, _) => open = null;

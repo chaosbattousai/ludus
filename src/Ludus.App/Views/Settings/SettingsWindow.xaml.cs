@@ -10,7 +10,7 @@ public partial class SettingsWindow : Window
     private readonly PinController _pin;
 
     public SettingsWindow(
-        GamesController games, FoldersController folders, ExclusionsController exclusions, PlatformsController platforms,
+        GamesController games, FoldersController folders, ExclusionsController exclusions, TagsController tags, PlatformsController platforms,
         MetersController meters, GeneralController general, PinController pin)
     {
         Palette.Dress(this);
@@ -19,6 +19,7 @@ public partial class SettingsWindow : Window
         Add(TextExtension.To("app.games"), new GamesTab(games));
         Add(TextExtension.To("tabs.folders"), new FoldersTab(folders));
         Add(TextExtension.To("tabs.exclusions"), new ExclusionsTab(exclusions));
+        Add(TextExtension.To("tabs.tags"), new TagsTab(tags));
         Add(TextExtension.To("tabs.platforms"), new PlatformsTab(platforms));
         Add(TextExtension.To("tabs.meters"), new MetersTab(meters));
         Add(TextExtension.To("tabs.general"), new GeneralTab(general));
