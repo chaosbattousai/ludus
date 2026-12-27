@@ -39,6 +39,17 @@ public class SettingsRulesTests
     }
 }
 
+public class TagLimitTests
+{
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(20, true)]
+    [InlineData(21, false)]
+    public void The_tags_of_Steam_that_count_go_from_1_to_20(int limit, bool isValid) =>
+        Assert.Equal(isValid, SettingsRules.Validate(FakeSettings.Seed with { SteamTagLimit = limit }) is null);
+}
+
 public class DeletionRulesTests
 {
     [Fact]

@@ -41,6 +41,28 @@ public interface IExcludedProgramRepository
     void Delete(long id);
 }
 
+public interface ITagRepository
+{
+    IReadOnlyList<Tag> List();
+    Tag? Get(long id);
+    long Add(Tag tag);
+    void Update(Tag tag);
+    void Delete(long id);
+
+    IReadOnlyList<TagDecision> Decisions();
+    void Decide(TagDecision decision);
+
+    /// <summary>The games that Steam answered about, even if it had no tags for them.</summary>
+    IReadOnlyList<GameSteamTags> SteamTagsOfGames();
+    void SaveSteamTags(GameSteamTags tags);
+
+    /// <param name="language">The name that Steam gives to it.</param>
+    IReadOnlyList<SteamTag> SteamTags(string language);
+
+    /// <summary>In the place of the ones there were in that language.</summary>
+    void SaveSteamTags(string language, IReadOnlyList<SteamTag> tags);
+}
+
 /// <summary>The meters are the sensors that exist, so they are only shown, hidden and moved.</summary>
 public interface IMeterRepository
 {

@@ -62,6 +62,24 @@ public class Database(string path)
         return command.ExecuteNonQuery();
     }
 
+    /// <summary>One command of a transaction. Returns the number of its first row and column, or null.</summary>
+    internal delegate long? Run(string sql, (string Name, object? Value)[] parameters);
+
+    /// <summary>Everything that the work runs is saved, or nothing if it fails.</summary>
+    internal T InTransaction<T>(Func<Run, T> work)
+    {
+        using var connection = Open();
+        using var transaction = connection.BeginTransaction();
+        var result = work((sql, parameters) =>
+        {
+            using var command = CreateCommand(connection, sql, parameters);
+            command.Transaction = transaction;
+            return command.ExecuteScalar() as long?;
+        });
+        transaction.Commit();
+        return result;
+    }
+
     internal List<T> Query<T>(string sql, Func<SqliteDataReader, T> map, params (string Name, object? Value)[] parameters)
     {
         using var connection = Open();

@@ -79,6 +79,39 @@ internal sealed class FakeGames(params Game[] seed) : IGameRepository
     public void Delete(long id) => _items.RemoveAll(g => g.Id == id);
 }
 
+internal sealed class FakeTags(params Tag[] seed) : ITagRepository
+{
+    private readonly List<Tag> _items = [.. seed];
+    private readonly Dictionary<(long, long), TagDecision> _decisions = [];
+    private readonly Dictionary<long, GameSteamTags> _ofGames = [];
+    private readonly Dictionary<string, IReadOnlyList<SteamTag>> _names = [];
+
+    public IReadOnlyList<Tag> List() => [.. _items];
+    public Tag? Get(long id) => _items.FirstOrDefault(t => t.Id == id);
+
+    public long Add(Tag tag)
+    {
+        var id = _items.Count == 0 ? 1 : _items.Max(t => t.Id) + 1;
+        _items.Add(tag with { Id = id });
+        return id;
+    }
+
+    public void Update(Tag tag) => _items[_items.FindIndex(t => t.Id == tag.Id)] = tag;
+
+    public void Delete(long id)
+    {
+        _items.RemoveAll(t => t.Id == id);
+        foreach (var key in _decisions.Keys.Where(k => k.Item2 == id).ToList()) _decisions.Remove(key);
+    }
+
+    public IReadOnlyList<TagDecision> Decisions() => [.. _decisions.Values];
+    public void Decide(TagDecision decision) => _decisions[(decision.GameId, decision.TagId)] = decision;
+    public IReadOnlyList<GameSteamTags> SteamTagsOfGames() => [.. _ofGames.Values];
+    public void SaveSteamTags(GameSteamTags tags) => _ofGames[tags.GameId] = tags;
+    public IReadOnlyList<SteamTag> SteamTags(string language) => _names.GetValueOrDefault(language) ?? [];
+    public void SaveSteamTags(string language, IReadOnlyList<SteamTag> tags) => _names[language] = tags;
+}
+
 internal sealed class FakeExclusions(params string[] seed) : IExcludedProgramRepository
 {
     private readonly List<ExcludedProgram> _items = [.. seed.Select((text, i) => new ExcludedProgram(i + 1, text))];

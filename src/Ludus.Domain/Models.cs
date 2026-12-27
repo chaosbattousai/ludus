@@ -68,6 +68,9 @@ public record AppSettings(
     public Theme? Theme { get; init; }
 
     public GameOrder Order { get; init; }
+
+    /// <summary>How many of the tags that Steam gives to a game count, from the most voted.</summary>
+    public int SteamTagLimit { get; init; } = 10;
 }
 
 /// <summary>Part of the file name of programs that never start a game, such as installers.</summary>

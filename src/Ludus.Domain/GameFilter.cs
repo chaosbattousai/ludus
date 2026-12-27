@@ -32,7 +32,9 @@ public static class GameFilter
 
     /// <summary>Every game, by name. While locked, those that are NSFW, or may be, are left out so that no screen names them.</summary>
     public static IReadOnlyList<Game> ForSettings(IEnumerable<Game> games, bool isUnlocked) =>
-        games.Where(g => isUnlocked || !(g.IsNsfw || IsMarkPending(g))).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        games.Where(g => isUnlocked || !MayBeNsfw(g)).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    internal static bool MayBeNsfw(Game game) => game.IsNsfw || IsMarkPending(game);
 
     /// <summary>A new game of a store waits for the answer, or it could show an adult title for a moment.</summary>
     private static bool IsMarkPending(Game game) => game is { IsDetected: true, IsNsfwDecided: false, StoreAttemptedAt: null };

@@ -40,6 +40,13 @@ public static class EditRules
         return known.Any(e => e.Id != id && string.Equals(e.Text, text, StringComparison.OrdinalIgnoreCase)) ? Texts.Get("exclusions.repeated") : null;
     }
 
+    /// <param name="id">The tag being edited, or null for a new one.</param>
+    public static string? CheckTagName(string name, long? id, IReadOnlyList<Tag> known)
+    {
+        if (name.Length == 0) return NameMissing;
+        return known.Any(t => t.Id != id && string.Equals(t.Title, name, StringComparison.CurrentCultureIgnoreCase)) ? Texts.Get("tags.repeated") : null;
+    }
+
     /// <param name="id">The platform being edited, or null for a new one.</param>
     public static string? CheckPlatformName(string name, long? id, IReadOnlyList<Platform> known)
     {
