@@ -8,7 +8,10 @@ public class StoreWindowWatch(DateTimeOffset launchedAt)
     private static readonly TimeSpan
         LongestStart = TimeSpan.FromMinutes(10),
         LongestLook = TimeSpan.FromSeconds(30),
-        LongestClose = TimeSpan.FromSeconds(2);
+        LongestClose = TimeSpan.FromSeconds(2),
+        // Less than this is a program that only asks its store to open the game.
+        LongestStarter = TimeSpan.FromSeconds(10),
+        LongestHandover = TimeSpan.FromSeconds(20);
 
     private DateTimeOffset? _startedAt;
     private DateTimeOffset? _endedAt;
@@ -20,7 +23,7 @@ public class StoreWindowWatch(DateTimeOffset launchedAt)
     {
         if (isRunning)
         {
-            _startedAt ??= now;
+            if (_startedAt is null || _endedAt is not null) _startedAt = now;
             _endedAt = null;
             _wasBehindGame = isWindowOpen;
             return StoreWindowStep.Wait;
@@ -36,7 +39,19 @@ public class StoreWindowWatch(DateTimeOffset launchedAt)
             _closesLeft = _wasBehindGame ? 2 : 1;
         }
 
-        if (now - _endedAt >= LongestLook) return StoreWindowStep.Stop;
+        var wasStarter = _endedAt - _startedAt < LongestStarter;
+        // Closing the window now would make the store give up on the game that it is about to open.
+        if (wasStarter && now - _endedAt < LongestHandover) return StoreWindowStep.Wait;
+
+        if (now - _endedAt >= LongestLook)
+        {
+            if (!wasStarter) return StoreWindowStep.Stop;
+
+            // The game may still come.
+            _startedAt = null;
+            _endedAt = null;
+            return now - launchedAt >= LongestStart ? StoreWindowStep.Stop : StoreWindowStep.Wait;
+        }
 
         if (!isWindowOpen)
         {

@@ -58,10 +58,48 @@ public class StoreWindowWatchTests
     }
 
     [Fact]
-    public void A_game_closed_right_away_does_not_make_the_window_wait()
+    public void A_short_game_does_not_make_the_window_wait()
     {
         At(20, running: true, open: false);
-        Assert.Equal(StoreWindowStep.Close, At(21, running: false, open: true));
+        Assert.Equal(StoreWindowStep.Close, At(35, running: false, open: true));
+    }
+
+    /// <summary>Ubisoft Connect gives up on the game when its window is closed between both.</summary>
+    [Fact]
+    public void The_window_stays_while_a_starter_gives_way_to_the_game()
+    {
+        At(20, running: true, open: true);
+        Assert.Equal(StoreWindowStep.Wait, At(21, running: false, open: true));
+        Assert.Equal(StoreWindowStep.Wait, At(40, running: false, open: true));
+        Assert.Equal(StoreWindowStep.Wait, At(41, running: true, open: false));
+        Assert.Equal(StoreWindowStep.Close, At(4000, running: false, open: true));
+    }
+
+    [Fact]
+    public void A_game_that_only_opened_for_a_moment_gets_its_window_closed_later()
+    {
+        At(20, running: true, open: false);
+        Assert.Equal(StoreWindowStep.Wait, At(21, running: false, open: true));
+        Assert.Equal(StoreWindowStep.Close, At(41, running: false, open: true));
+    }
+
+    [Fact]
+    public void A_game_that_comes_long_after_its_starter_is_still_watched()
+    {
+        At(20, running: true, open: false);
+        Assert.Equal(StoreWindowStep.Wait, At(21, running: false, open: false));
+        Assert.Equal(StoreWindowStep.Wait, At(60, running: false, open: false));
+        At(90, running: true, open: false);
+        Assert.Equal(StoreWindowStep.Close, At(4000, running: false, open: true));
+    }
+
+    [Fact]
+    public void It_stops_waiting_for_the_game_of_a_starter_too()
+    {
+        At(20, running: true, open: false);
+        At(21, running: false, open: false);
+        At(60, running: false, open: false);
+        Assert.Equal(StoreWindowStep.Stop, At(600, running: false, open: false));
     }
 
     [Fact]
