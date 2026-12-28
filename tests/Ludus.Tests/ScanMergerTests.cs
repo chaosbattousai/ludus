@@ -39,6 +39,31 @@ public class ScanMergerTests
         Assert.Single(AddedByXbox(Make.ManualGame(1, "x") with { LaunchTarget = @"J:\XboxGames\Some- Game 2\Content\game.exe" }));
     }
 
+    [Fact]
+    public void A_manual_game_in_the_steam_install_directory_stays_the_only_row()
+    {
+        var mine = Make.ManualGame(5, "Mine", nsfw: true) with { LaunchTarget = J + @"\steamapps\common\Game Files\bin\game.exe" };
+        var found = Found(10, "Display Name") with { FolderName = "Game Files" };
+        var (added, updated) = Merge([mine], Library(J, found));
+        Assert.Empty(added);
+        Assert.Empty(updated);
+
+        var outside = mine with { LaunchTarget = J + @"\Game Files\game.exe" };
+        Assert.Equal("Game Files", Assert.Single(Merge([outside], Library(J, found)).Added).FolderName);
+    }
+
+    [Fact]
+    public void A_scan_fills_an_existing_steam_rows_install_directory_and_keeps_its_data()
+    {
+        var old = Make.SteamGame(10, "Custom", hidden: true, nsfw: true) with { IsNameCustom = true, PlaySeconds = 123 };
+        var found = Found(10, "Display Name") with { FolderName = "Game Files" };
+
+        var (added, updated) = Merge([old], Library(J, found));
+
+        Assert.Empty(added);
+        Assert.Equal(old with { FolderName = "Game Files" }, Assert.Single(updated));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

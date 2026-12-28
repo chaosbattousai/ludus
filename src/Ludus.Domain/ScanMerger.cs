@@ -43,8 +43,13 @@ public static class ScanMerger
         bool IsByHand(string library, ScannedGame game) =>
             game.FolderName is not null && current.Any(g => !g.IsDetected && IsInside(library, game, g));
 
-        static bool IsInside(string library, ScannedGame game, Game other) =>
-            FolderPath.Contains(Path.Combine(library, game.FolderName ?? game.Name), other.LaunchTarget);
+        static bool IsInside(string library, ScannedGame game, Game other)
+        {
+            var path = game.LaunchTarget?.StartsWith("steam://rungameid/", StringComparison.OrdinalIgnoreCase) == true
+                ? GameFolders.SteamGamePath(library, game.FolderName)
+                : Path.Combine(library, game.FolderName ?? game.Name);
+            return path is not null && FolderPath.Contains(path, other.LaunchTarget);
+        }
 
         Game Refresh(Game game)
         {

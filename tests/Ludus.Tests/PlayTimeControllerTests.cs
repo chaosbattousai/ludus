@@ -11,7 +11,12 @@ public class PlayTimeControllerTests
     {
         public string[] Running { get; set; } = [];
         public Exception? Failure { get; set; }
-        public IReadOnlyList<string> List() => Failure is { } failure ? throw failure : Running;
+        public int Reads { get; private set; }
+        public IReadOnlyList<string> List()
+        {
+            Reads++;
+            return Failure is { } failure ? throw failure : Running;
+        }
     }
 
     private readonly FakeClock _clock = new(new DateTime(2026, 12, 27, 20, 0, 0));
@@ -21,7 +26,7 @@ public class PlayTimeControllerTests
     private readonly PlayTimeController _controller;
 
     public PlayTimeControllerTests() => _controller = new PlayTimeController(
-        _games, new FakeFolders(_games, Make.Folder(1, @"J:\SteamLibrary")), new FakePlatforms(Make.Steam, Make.None), _programs, _clock, _errors.Add);
+        _games, new FakeFolders(_games, Make.Folder(1, @"J:\SteamLibrary")), new FakePlatforms(Make.Steam, Make.None), _programs, _clock, _errors.Add, new FakeExclusions("setup"));
 
     private void Look(int times, params string[] running)
     {
@@ -34,6 +39,31 @@ public class PlayTimeControllerTests
     }
 
     private long Seconds(long id = 1) => _games.Get(id)!.PlaySeconds;
+
+    [Fact]
+    public void A_disabled_library_still_protects_its_private_alias()
+    {
+        _games.Modify(2, g => g with { FolderName = "Mine", IsNsfw = true, IsNsfwDecided = true });
+        const string target = @"J:\SteamLibrary\steamapps\common\Mine\game.exe";
+        _games.Add(Make.ManualGame(0, "Shortcut") with { LaunchTarget = target });
+        var controller = new PlayTimeController(_games, new FakeFolders(_games, Make.Folder(1, @"J:\SteamLibrary", enabled: false)),
+            new FakePlatforms(Make.Steam, Make.None), _programs, _clock, _errors.Add, new FakeExclusions());
+        IReadOnlyList<Game>? observed = null;
+        controller.GamesObserved += (games, _) => observed = games;
+        _programs.Running = [target];
+        controller.Look();
+        Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<Game>>(observed));
+    }
+
+    [Fact]
+    public void Excluded_installers_do_not_start_a_session_in_the_game_root_or_a_subfolder()
+    {
+        _games.Modify(2, g => g with { FolderName = "Mine", IsNsfwDecided = true });
+        IReadOnlyList<Game>? observed = null;
+        _controller.GamesObserved += (games, _) => observed = games;
+        Look(1, @"J:\SteamLibrary\steamapps\common\Mine\setup.exe", @"J:\SteamLibrary\steamapps\common\Mine\_CommonRedist\DXSETUP.exe");
+        Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<Game>>(observed));
+    }
 
     [Fact]
     public void The_time_is_added_to_the_one_it_had()
@@ -51,6 +81,67 @@ public class PlayTimeControllerTests
         Look(6, @"J:\SteamLibrary\steamapps\common\Of Steam\game.exe");
         Look(1);
         Assert.Equal(0, Seconds(2));
+    }
+
+    [Fact]
+    public void Steam_is_observed_after_the_library_scan_without_adding_to_its_imported_time()
+    {
+        const string path = @"J:\SteamLibrary";
+        var found = new ScannedGame("2", "Display Name", "steam://rungameid/2", null) { FolderName = "Game Files", PlaySeconds = 456 };
+        var scan = new ScanOutput([path], [new ScannedLibrary(path, true, [found])]);
+        var (_, updated) = ScanMerger.Merge(_games.List(), [Make.Folder(1, path)], scan, Make.Steam.Id);
+        _games.Modify(2, _ => Assert.Single(updated));
+        var start = _clock.GetUtcNow();
+        var observed = new List<(IReadOnlyList<Game> Games, DateTimeOffset At)>();
+        _controller.GamesObserved += (games, at) => observed.Add((games, at));
+
+        Look(6, Program, path + @"\steamapps\common\Game Files\game.exe");
+        Look(1);
+
+        Assert.Equal(7, _programs.Reads);
+        Assert.Equal(7, observed.Count);
+        Assert.All(observed.Take(6), snapshot => Assert.Equal([1L, 2L], snapshot.Games.Select(game => game.Id).Order()));
+        Assert.Equal(start.AddSeconds(75), observed[5].At);
+        Assert.Empty(observed[6].Games);
+        Assert.Equal(456, Seconds(2));
+        Assert.Equal(175, Seconds());
+    }
+
+    [Fact]
+    public void An_unreadable_process_list_does_not_publish_an_empty_observation()
+    {
+        var observed = new List<IReadOnlyList<Game>>();
+        _controller.GamesObserved += (games, _) => observed.Add(games);
+
+        Look(1, Program);
+        _programs.Failure = new InvalidOperationException();
+        Look(1);
+        _programs.Failure = null;
+        Look(1);
+
+        Assert.Equal(2, observed.Count);
+        Assert.Equal(1, Assert.Single(observed[0]).Id);
+        Assert.Empty(observed[1]);
+        Assert.Single(_errors);
+    }
+
+    [Fact]
+    public void An_installer_store_or_ambiguous_process_does_not_identify_a_game()
+    {
+        IReadOnlyList<Game>? observed = null;
+        _controller.GamesObserved += (games, _) => observed = games;
+
+        Look(1, @"J:\Games\Mine\__Installer\setup.exe", @"J:\Games\Mine\steam.exe", "game.exe");
+        Assert.NotNull(observed);
+        Assert.Empty(observed);
+
+        _games.Add(Make.ManualGame(0, "Private", nsfw: true) with { LaunchTarget = @"J:\Games\Mine\private.exe" });
+        Look(1, @"J:\Games\Mine\bin\engine.exe");
+        Assert.NotNull(observed);
+        Assert.Empty(observed);
+
+        Look(1, @"J:\Games\Mine\game.exe");
+        Assert.Equal(1, Assert.Single(observed).Id);
     }
 
     [Fact]
@@ -115,6 +206,21 @@ public class PlayTimeControllerTests
         _games.Failure = null;
         Look(1);
         Assert.Equal((160L, 60L), (Seconds(), Seconds(3)));
+    }
+
+    [Fact]
+    public void A_failed_time_save_still_publishes_the_successful_process_observation()
+    {
+        var observed = new List<IReadOnlyList<Game>>();
+        _controller.GamesObserved += (games, _) => observed.Add(games);
+        _games.Failure = _ => new InvalidOperationException();
+
+        Look(2, Program);
+        Look(1);
+
+        Assert.Equal(3, observed.Count);
+        Assert.Empty(observed[^1]);
+        Assert.Single(_errors);
     }
 
     [Fact]

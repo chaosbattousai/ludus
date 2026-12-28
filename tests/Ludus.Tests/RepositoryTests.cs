@@ -22,6 +22,40 @@ public sealed class RepositoryTests : IDisposable
 
     public void Dispose() => _temp.Dispose();
 
+    [Fact]
+    public void Compact_mode_survives_reopening_and_restoring_defaults_clears_it()
+    {
+        var settings = new SettingsRepository(_temp.Database);
+        Assert.False(settings.Get().NowPlayingCompact);
+        settings.Save(settings.Get() with { NowPlayingCompact = true, Columns = 5 });
+        _temp.Database.Migrate();
+        var reopened = new SettingsRepository(_temp.Database);
+        Assert.True(reopened.Get().NowPlayingCompact);
+        Assert.Equal(5, reopened.Get().Columns);
+        reopened.Save(reopened.GetDefaults());
+        Assert.False(reopened.Get().NowPlayingCompact);
+    }
+
+    [Fact]
+    public void An_interrupted_now_playing_upgrade_rolls_back_and_can_be_retried()
+    {
+        var db = _temp.Database;
+        db.Execute("""
+            UPDATE settings SET columns = 5;
+            DELETE FROM schema_versions WHERE name = '012_now_playing.sql';
+            ALTER TABLE settings DROP COLUMN now_playing_compact;
+            ALTER TABLE setting_defaults DROP COLUMN now_playing_compact;
+            CREATE TRIGGER interrupt_upgrade BEFORE INSERT ON schema_versions
+                BEGIN SELECT RAISE(ABORT, 'simulated interruption'); END;
+            """);
+        Assert.Throws<SqliteException>(db.Migrate);
+        db.Execute("DROP TRIGGER interrupt_upgrade");
+        db.Migrate();
+        var settings = new SettingsRepository(db);
+        Assert.Equal(FakeSettings.Seed with { Columns = 5 }, settings.Get());
+        Assert.Equal(FakeSettings.Seed, settings.GetDefaults());
+    }
+
     private long Steam => _platforms.List().Single(p => p.Code == "steam").Id;
 
     private Game Full(long folderId) => new(0, Steam, folderId, "10", "Pokémon d'Or — 日本", true, "steam://rungameid/10", "-a \"b\"", "10.jpg",

@@ -81,6 +81,10 @@ Windows puede avisar que no conoce el programa, porque no está firmado. Elige *
 
 Los juegos nuevos y los borrados se detectan al iniciar la barra y cada vez que abres el cajón.
 
+**Jugando ahora** muestra el juego y el tiempo de sesión debajo de la barra. Usa la flecha para integrarlos en la barra o volver a desplegar el banner. Ludus recuerda tu elección. Al abrir el cajón, la partida se oculta temporalmente.
+
+Ludus comprueba los juegos cada 15 segundos. El cronómetro empieza cuando reconoce el juego, aunque lo hayas abierto desde otra aplicación, y vuelve a cero si reinicias Ludus. Las horas totales vienen de la biblioteca. Los juegos privados, ocultos o pendientes de clasificación quedan fuera de la barra. Si Windows oculta la ruta del programa, es posible que Ludus no pueda identificarlo.
+
 **¿Abre el programa equivocado?** Clic derecho en la portada, **Editar**, y elige otro en **Programa o dirección**. Vacío vuelve al automático. Si siempre elige un instalador o una utilidad, agrega parte de su nombre en **Exclusiones**.
 
 **¿Una tienda instaló un juego en una de tus carpetas?** La carpeta sigue siendo tuya y el juego aparece junto a los demás. Si la tienda detectó la carpeta primero, agrégala a mano en **Carpetas**.

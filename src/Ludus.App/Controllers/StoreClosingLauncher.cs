@@ -91,7 +91,18 @@ public class StoreClosingLauncher(
         var goesOn = false;
         try
         {
-            var step = watch.Next(processes.IsRunning(folder), windows.IsOpen(program), clock.GetUtcNow());
+            bool running;
+            try
+            {
+                running = processes.IsRunning(folder);
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                // A missing observation says nothing about whether the game ended.
+                goesOn = true;
+                return true;
+            }
+            var step = watch.Next(running, windows.IsOpen(program), clock.GetUtcNow());
             goesOn = step != StoreWindowStep.Stop && (step != StoreWindowStep.Close || settings.Get().CloseStoreWindow);
             if (goesOn && step == StoreWindowStep.Close) windows.Close(program);
             return goesOn;

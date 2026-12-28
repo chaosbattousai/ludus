@@ -4,11 +4,13 @@ namespace Ludus.Domain;
 public static class GameFolders
 {
     private const string PackagesFolder = @"\WindowsApps\";
+    private const string SteamCommon = @"\steamapps\common";
 
     // Where the Start menu keeps the packages, whatever their version and drive.
     private const string AnyPackage = @"shell:AppsFolder\";
 
     private static readonly string[] Shortcuts = [".lnk", ".url"];
+    private static readonly char[] InvalidFolderCharacters = Path.GetInvalidFileNameChars();
 
     // They stay open when the game ends, or without any game.
     private static readonly string[] Stores =
@@ -37,7 +39,7 @@ public static class GameFolders
 
         // The first Steam library also holds Steam itself, which draws frames too.
         var libraries = folders.Where(f => f.IsEnabled)
-            .Select(f => FolderPath.Normalize(f.Path) + (f.PlatformId == steam ? @"\steamapps\common" : ""));
+            .Select(f => FolderPath.Normalize(f.Path) + (f.PlatformId == steam ? SteamCommon : ""));
 
         // A program in the root of a drive would make the whole drive a game folder.
         var programs = games.Where(g => !g.IsDetected || g.IsTargetCustom)
@@ -74,6 +76,30 @@ public static class GameFolders
         return found;
     }
 
+    /// <summary>Where a game can be recognized as running, including games whose store counts their time.</summary>
+    public static IReadOnlyList<string> ForSession(
+        Game game, IReadOnlyList<LibraryFolder> folders, IReadOnlyList<Platform> platforms, bool includeDisabled = false)
+    {
+        if (!game.IsDetected || !platforms.Any(p => p.Id == game.PlatformId && p.Code == Platforms.Steam))
+            return Of(game, folders, platforms);
+
+        var library = folders.FirstOrDefault(f => f.Id == game.LibraryFolderId && f.PlatformId == game.PlatformId && (includeDisabled || f.IsEnabled));
+        return library is not null && SteamGamePath(library.Path, game.FolderName) is { } path ? [path] : [];
+    }
+
+    /// <summary>The relative directory Steam records, with Windows separators.</summary>
+    public static string? SteamInstallDirectory(string? directory)
+    {
+        if (string.IsNullOrEmpty(directory)) return null;
+
+        var relative = directory.Replace('/', '\\');
+        return relative.Split('\\').All(part => part.Length > 0 && !part.EndsWith('.') && !part.EndsWith(' ') &&
+            part.IndexOfAny(InvalidFolderCharacters) < 0) ? relative : null;
+    }
+
+    internal static string? SteamGamePath(string library, string? directory) =>
+        SteamInstallDirectory(directory) is { } name ? $@"{FolderPath.Normalize(library)}{SteamCommon}\{name}" : null;
+
     /// <returns>Null for what is not a game: a shortcut, a store or a program of Windows would count the whole day.</returns>
     private static string? PlaceOfProgram(string target, IReadOnlyList<LibraryFolder> folders)
     {
@@ -90,26 +116,51 @@ public static class GameFolders
 
     /// <summary>The games that those programs belong to.</summary>
     /// <param name="places">The ones of each game, from <see cref="Of"/>.</param>
-    public static IReadOnlySet<long> Running(IReadOnlyList<(Game Game, string Place)> places, IEnumerable<string> programs)
+    public static IReadOnlySet<long> Running(IReadOnlyList<(Game Game, string Place)> places, IEnumerable<string> programs) =>
+        Running(places, programs, requireUnique: false);
+
+    /// <summary>Games that can be identified unambiguously from the paths of running programs.</summary>
+    public static IReadOnlySet<long> RunningForSession(IReadOnlyList<(Game Game, string Place)> places, IEnumerable<string> programs) =>
+        Running(places, programs, requireUnique: true);
+
+    private static IReadOnlySet<long> Running(
+        IReadOnlyList<(Game Game, string Place)> places, IEnumerable<string> programs, bool requireUnique)
     {
         // The deepest first: a game may be inside the folder of another.
         var byDepth = places.OrderByDescending(p => p.Place.Length).ToList();
+        // A store entry may also have a manual shortcut, even in a deeper subfolder.
+        var detected = requireUnique ? byDepth.Where(p => p.Game.IsDetected).ToList() : [];
+        var manual = requireUnique ? byDepth.Where(p => !p.Game.IsDetected).ToList() : [];
         var running = new HashSet<long>();
         foreach (var group in programs.Select(p => (Program: p, Place: PlaceOf(p))).Where(p => p.Place is not null)
             .GroupBy(p => FolderPath.Normalize(p.Place!), StringComparer.OrdinalIgnoreCase))
         {
             var games = byDepth.Where(p => FolderPath.AreSame(p.Place, group.Key)).Select(p => p.Game).ToList();
-            // Of several games in one folder, the one whose own program is open. Otherwise nothing tells them apart.
             var own = games.Where(g => group.Any(p => FolderPath.AreSame(p.Program, g.LaunchTarget))).ToList();
-            running.UnionWith((own.Count > 0 ? own : games).Select(g => g.Id));
+            if (own.Count == 0)
+            {
+                // A program in a shared folder does not identify any one game on its own.
+                if (!requireUnique || games.Count == 1) running.UnionWith(games.Select(g => g.Id));
+                continue;
+            }
+
+            IEnumerable<Game> recognized = requireUnique
+                ? own.GroupBy(g => FolderPath.Normalize(g.LaunchTarget), StringComparer.OrdinalIgnoreCase)
+                    .Where(matches => matches.Count() == 1).Select(matches => matches.First())
+                : own;
+            running.UnionWith(recognized.Select(g => g.Id));
         }
 
         return running;
 
         string? PlaceOf(string program)
         {
+            if (requireUnique && Stores.Contains(Path.GetFileName(program), StringComparer.OrdinalIgnoreCase)) return null;
+
             var inPackage = InPackage(program);
             var place = byDepth.FirstOrDefault(p => FolderPath.AreSame(p.Place, program) || Holds(p.Place, program, inPackage)).Place;
+            if (place is not null && manual.Any(p => FolderPath.AreSame(p.Place, program) || Holds(p.Place, program, inPackage)) &&
+                detected.Any(p => Holds(p.Place, program, inPackage))) return null;
             var isInstaller = place is not null && FolderPath.Contains(place, program) && !GameFolder.IsProgramOf(place, program);
             return isInstaller ? null : place;
         }

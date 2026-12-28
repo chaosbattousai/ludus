@@ -5,7 +5,36 @@
         Title="{views:Text app.games}" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False"
         Topmost="True" Background="{DynamicResource Ludus.Background}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" Foreground="{DynamicResource Ludus.Text}"
         ContextMenuOpening="OnMenuOpening" Width="400" Height="48" WindowStartupLocation="Manual">
-  <Window.Resources><ResourceDictionary Source="MenuStyle.xaml"/></Window.Resources>
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="MenuStyle.xaml"/></ResourceDictionary.MergedDictionaries>
+      <Style x:Key="ModeArrow" TargetType="Button">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Face" CornerRadius="4" Background="Transparent">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource Ludus.Hover}"/></Trigger>
+                <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource Ludus.Pressed}"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="PlayingDot" TargetType="Ellipse">
+        <Setter Property="Width" Value="8"/>
+        <Setter Property="Height" Value="8"/>
+        <Setter Property="Fill" Value="{DynamicResource Ludus.PlayingDot}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,0,8,0"/>
+      </Style>
+    </ResourceDictionary>
+  </Window.Resources>
   <Window.ContextMenu>
     <ContextMenu Closed="OnMenuClosed">
       <MenuItem Header="{views:Text settings.title}" Click="OnSettings"/>
@@ -13,10 +42,22 @@
       <MenuItem Header="{views:Text bar.exit}" Click="OnExit"/>
     </ContextMenu>
   </Window.ContextMenu>
-  <Border BorderBrush="{DynamicResource Ludus.Border}" BorderThickness="0,0,0,1">
-    <Grid>
-      <StackPanel x:Name="MetersPanel" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-      <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="48"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+    <Grid x:Name="BarRow" SizeChanged="OnBarRowSizeChanged">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition x:Name="GameColumn" Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Border Grid.ColumnSpan="3" VerticalAlignment="Bottom" Height="1" Background="{DynamicResource Ludus.Border}"/>
+      <Viewbox x:Name="MeterBox" Grid.Column="1" StretchDirection="DownOnly" VerticalAlignment="Center">
+        <StackPanel x:Name="MetersPanel" Orientation="Horizontal"/>
+      </Viewbox>
+      <StackPanel x:Name="ClockPanel" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0">
         <TextBlock x:Name="TimeText" LineHeight="16" HorizontalAlignment="Right"/>
         <TextBlock x:Name="DateText" LineHeight="16" HorizontalAlignment="Right"/>
       </StackPanel>
@@ -35,6 +76,45 @@
           </ControlTemplate>
         </Button.Template>
       </Button>
+      <Grid x:Name="NowPlayingCompact" Margin="54,0,0,0" Visibility="Collapsed" ClipToBounds="True" SizeChanged="OnCompactSizeChanged">
+        <DockPanel HorizontalAlignment="Left" VerticalAlignment="Center" LastChildFill="True">
+          <Ellipse DockPanel.Dock="Left" Style="{StaticResource PlayingDot}"/>
+          <Button x:Name="ExpandNowPlaying" DockPanel.Dock="Right" Margin="6,0,0,0" Style="{StaticResource ModeArrow}" Click="OnToggleMode"
+                  AutomationProperties.AutomationId="ExpandNowPlaying" AutomationProperties.Name="{views:Text now_playing.expand}">
+            <Path Data="M 0,0 L 5,5 10,0" Stroke="{DynamicResource Ludus.SecondaryText}"/>
+          </Button>
+          <TextBlock x:Name="CompactElapsed" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
+                     FontFamily="Segoe UI" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource Ludus.SecondaryText}"/>
+          <TextBlock x:Name="CompactGameTitle" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+      </Grid>
     </Grid>
-  </Border>
+    <Grid x:Name="NowPlayingStrip" Grid.Row="1" SizeChanged="OnNowPlayingStripSizeChanged" Background="{DynamicResource Ludus.PlayingBackground}" Visibility="Collapsed" ClipToBounds="True">
+      <Border x:Name="NowPlayingBackdrop" Opacity="0.34" Visibility="Collapsed" IsHitTestVisible="False">
+        <Border.Background>
+          <ImageBrush x:Name="NowPlayingBackdropBrush" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Border.Background>
+      </Border>
+      <DockPanel Margin="16,0" VerticalAlignment="Center">
+        <Border x:Name="NowPlayingBanner" DockPanel.Dock="Left" Width="218" Height="102" CornerRadius="8" Margin="0,0,18,0" Visibility="Collapsed">
+          <Border.Background><ImageBrush x:Name="NowPlayingCoverBrush" Stretch="UniformToFill"/></Border.Background>
+        </Border>
+        <Button x:Name="CollapseNowPlaying" DockPanel.Dock="Right" Margin="20,0,4,0" Style="{StaticResource ModeArrow}" Click="OnToggleMode"
+                AutomationProperties.AutomationId="CollapseNowPlaying" AutomationProperties.Name="{views:Text now_playing.collapse}">
+          <Path Data="M 0,5 L 5,0 10,5" Stroke="{DynamicResource Ludus.SecondaryText}"/>
+        </Button>
+        <TextBlock x:Name="ExpandedElapsed" DockPanel.Dock="Right" VerticalAlignment="Center" FontFamily="Segoe UI"
+                   FontSize="32" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse Style="{StaticResource PlayingDot}"/>
+            <TextBlock Text="{views:Text now_playing.title}"/>
+          </StackPanel>
+          <TextBlock x:Name="ExpandedGameTitle" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+          <TextBlock x:Name="NowPlayingTotal" FontSize="13" Foreground="{DynamicResource Ludus.SecondaryText}" Margin="0,4,0,0"
+                     TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+      </DockPanel>
+    </Grid>
+  </Grid>
 </Window>

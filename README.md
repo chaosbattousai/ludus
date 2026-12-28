@@ -81,6 +81,10 @@ Windows may warn that it does not know the program, because it is not signed. Ch
 
 New and deleted games are noticed when the bar starts and each time the drawer opens.
 
+**Now playing** shows the game and session timer below the bar. Use the arrow to fit them into the bar or expand the banner again. Ludus remembers your choice. Opening the drawer temporarily hides the game.
+
+Ludus checks every 15 seconds. The timer starts when Ludus recognizes the game, even if you launched it elsewhere, and restarts if you reopen Ludus. Total hours come from the library. Private, hidden and unclassified games stay off the bar. Some games cannot be identified because Windows hides their program path.
+
 **It opens the wrong program?** Right-click the cover, **Edit**, and choose another one in **Program or address**. Leave it empty to go back to the automatic one. If it keeps choosing an installer or a tool, add part of its name in **Exclusions**.
 
 **A store installed a game in one of your own folders?** The folder stays yours and the game is listed with the others in it. If a store detected the folder first, add it by hand in **Folders**.

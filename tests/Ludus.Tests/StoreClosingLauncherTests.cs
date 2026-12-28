@@ -21,6 +21,7 @@ public class StoreClosingLauncherTests
     {
         public bool IsRunning(string folder)
         {
+            if (test._unreadable) throw new System.ComponentModel.Win32Exception();
             if (test._fails) throw new InvalidOperationException();
             test._asked.Add(folder);
             return test._running == folder;
@@ -47,7 +48,7 @@ public class StoreClosingLauncherTests
     private readonly StoreClosingLauncher _launcher;
     private readonly List<Exception> _errors = [];
     private Func<bool>? _step;
-    private bool _fails;
+    private bool _fails, _unreadable;
     private string? _running;
     private bool _isOpen, _opensWindow;
     private int _launches;
@@ -75,6 +76,22 @@ public class StoreClosingLauncherTests
         Step(20);
         Step(4000);
         _running = null;
+    }
+
+    [Fact]
+    public void A_temporary_failure_to_list_processes_does_not_end_the_watch()
+    {
+        Assert.True(_launcher.Launch(Ea()));
+        _running = Fc;
+        Assert.True(Step(5));
+        _unreadable = true;
+        Assert.True(Step(1));
+        Assert.Empty(_closed);
+        _unreadable = false;
+        PlayAndQuit();
+        _isOpen = true;
+        Step(1);
+        Assert.Single(_closed);
     }
 
     [Fact]

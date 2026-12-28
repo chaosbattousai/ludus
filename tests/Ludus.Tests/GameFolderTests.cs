@@ -31,6 +31,29 @@ public class GameFolderTests
     private static Game StoreGame(Platform platform, long folder, string id, string folderName) =>
         Make.SteamGame(1, "Some", folder) with { PlatformId = platform.Id, ExternalId = id, FolderName = folderName, LaunchTarget = "store://" + id };
 
+    [Theory]
+    [InlineData("game.exe")]
+    [InlineData(@"bin\game.exe")]
+    public void A_manual_shortcut_cannot_expose_a_private_store_game(string relativeProgram)
+    {
+        const string folder = @"J:\SteamLibrary\steamapps\common\Mine";
+        var store = Make.SteamGame(1, "Private", nsfw: true);
+        var manual = Make.ManualGame(2, "Other") with { LaunchTarget = Path.Combine(folder, relativeProgram) };
+        var places = new[] { (store, folder), (manual, Path.GetDirectoryName(manual.LaunchTarget)!) };
+        Assert.Empty(GameFolders.RunningForSession(places, [manual.LaunchTarget]));
+        Assert.Contains(manual.Id, GameFolders.Running(places, [manual.LaunchTarget]));
+    }
+
+    [Fact]
+    public void Two_entries_for_the_same_store_game_do_not_publish_either_alias()
+    {
+        const string folder = @"J:\SteamLibrary\steamapps\common\Mine";
+        var store = Make.SteamGame(1, "Store") with { IsNsfwDecided = true };
+        var manual = Make.ManualGame(2, "Other") with { LaunchTarget = Path.Combine(folder, "bin", "game.exe") };
+        var places = new[] { (store, folder), (manual, Path.GetDirectoryName(manual.LaunchTarget)!) };
+        Assert.Empty(GameFolders.RunningForSession(places, [manual.LaunchTarget]));
+    }
+
     [Fact]
     public void Each_kind_of_game_has_its_folder()
     {
@@ -97,10 +120,38 @@ public class GameFolderTests
     }
 
     [Fact]
+    public void A_shared_folder_can_identify_two_sessions_if_their_running_programs_are_distinct()
+    {
+        const string folder = @"J:\Two";
+        var one = Make.ManualGame(1, "One") with { LaunchTarget = folder + @"\one.exe" };
+        var two = Make.ManualGame(2, "Two") with { LaunchTarget = folder + @"\two.exe" };
+        var duplicate = Make.ManualGame(3, "Duplicate", nsfw: true) with { LaunchTarget = one.LaunchTarget.ToUpperInvariant() };
+
+        Assert.Equal([1L, 2L], GameFolders.RunningForSession([(one, folder), (two, folder)],
+            [one.LaunchTarget, two.LaunchTarget]).Order());
+        Assert.Equal([2L], GameFolders.RunningForSession([(one, folder), (two, folder), (duplicate, folder)],
+            [one.LaunchTarget, two.LaunchTarget]));
+    }
+
+    [Fact]
     public void Steam_counts_its_own_games_and_one_whose_library_is_gone_has_no_folder()
     {
         Assert.Null(Of(Make.SteamGame(1, "A") with { LaunchTarget = @"J:\SteamLibrary\steamapps\common\A\a.exe", IsTargetCustom = true }));
         Assert.Null(Of(StoreGame(Make.Ea, 99, "x", "FC 26")));
+    }
+
+    [Fact]
+    public void A_steam_session_requires_an_install_directory_and_an_enabled_library()
+    {
+        var steam = Make.SteamGame(1, "Display Name");
+        Assert.Empty(GameFolders.ForSession(steam, Libraries, Platforms));
+
+        steam = steam with { FolderName = "Game Files" };
+        Assert.Equal([@"J:\SteamLibrary\steamapps\common\Game Files"], GameFolders.ForSession(steam, Libraries, Platforms));
+        Assert.Empty(GameFolders.ForSession(steam, [], Platforms));
+        Assert.Empty(GameFolders.ForSession(steam, [Libraries[0] with { IsEnabled = false }], Platforms));
+        Assert.Empty(GameFolders.ForSession(steam with { FolderName = @"..\Outside" }, Libraries, Platforms));
+        Assert.Empty(GameFolders.Of(steam, Libraries, Platforms));
     }
 
     private static long[] Running(params string[] programs) => [.. GameFolders.Running(

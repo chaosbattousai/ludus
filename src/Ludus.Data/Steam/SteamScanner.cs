@@ -9,7 +9,7 @@ public class SteamScanner(Func<string?> steamPath) : IGameScanner
     private const string RedistributablesId = "228980";
     private const int InstalledFlag = 4;
 
-    public string PlatformCode => "steam";
+    public string PlatformCode => Platforms.Steam;
 
     public ScanOutput Scan(IReadOnlyList<LibraryFolder> known, IReadOnlyList<Game> games)
     {
@@ -83,7 +83,10 @@ public class SteamScanner(Func<string?> steamPath) : IGameScanner
             return null;
         }
 
-        return new ScannedGame(id, name, $"steam://rungameid/{id}", LastPlayed(values.GetValueOrDefault("lastplayed")));
+        return new ScannedGame(id, name, $"steam://rungameid/{id}", LastPlayed(values.GetValueOrDefault("lastplayed")))
+        {
+            FolderName = GameFolders.SteamInstallDirectory(values.GetValueOrDefault("installdir"))
+        };
     }
 
     /// <summary>Steam writes Unix seconds, and 0 for never; the app keeps local time.</summary>

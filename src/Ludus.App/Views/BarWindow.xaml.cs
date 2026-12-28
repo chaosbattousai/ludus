@@ -6,10 +6,11 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using Ludus.App.Controllers;
 using Ludus.App.Interop;
+using Ludus.Domain;
 
 namespace Ludus.App.Views;
 
-public partial class BarWindow : Window, IBarView
+public partial class BarWindow : Window, IBarView, INowPlayingView
 {
     private const double BarHeight = 48;
     private const int TimeChange = 0x001E, PowerBroadcast = 0x0218;
@@ -17,11 +18,18 @@ public partial class BarWindow : Window, IBarView
     private readonly DispatcherTimer _clock = new();
     private AppBar? _appBar;
     private IntPtr _frontBefore;
+    private long _clockMinute;
 
     public BarWindow()
     {
         InitializeComponent();
-        _clock.Tick += (_, _) => ShowTime();
+        _clock.Tick += OnClockTick;
+        Loaded += (_, _) =>
+        {
+            Texts.Current.Changed += ShowNowPlayingTotal;
+            ShowNowPlayingTotal();
+        };
+        Unloaded += (_, _) => Texts.Current.Changed -= ShowNowPlayingTotal;
         ShowTime();
         _clock.Start();
     }
@@ -62,12 +70,13 @@ public partial class BarWindow : Window, IBarView
         source.AddHook(OnMessage);
         // A few small texts cost the same drawn here, and the graphics card stays free for the game.
         source.CompositionTarget.RenderMode = RenderMode.SoftwareOnly;
-        _appBar = new AppBar(source, BarHeight);
+        _appBar = new AppBar(source, Height);
     }
 
     protected override void OnClosing(CancelEventArgs e)
     {
         _clock.Stop();
+        _coverRequest++;
         _appBar?.Dispose();
         base.OnClosing(e);
     }
@@ -87,19 +96,31 @@ public partial class BarWindow : Window, IBarView
         if (block.Text != text) block.Text = text;
     }
 
-    /// <summary>Draws the time in the formats of Windows and sleeps until the next minute starts.</summary>
-    private void ShowTime()
+    private void OnClockTick(object? sender, EventArgs e)
+    {
+        ShowTime();
+        if (_nowPlayingGame is not null) ClockTick?.Invoke();
+    }
+
+    /// <summary>Draws the time in the formats of Windows.</summary>
+    private void ShowTime(bool force = false)
     {
         var now = DateTime.Now;
-        SetText(TimeText, now.ToString("t", CultureInfo.CurrentCulture));
-        SetText(DateText, now.ToString("d", CultureInfo.CurrentCulture));
-        _clock.Interval = TimeSpan.FromMilliseconds(60_050 - now.Second * 1000 - now.Millisecond);
+        var minute = now.Ticks / TimeSpan.TicksPerMinute;
+        if (force || minute != _clockMinute)
+        {
+            _clockMinute = minute;
+            SetText(TimeText, now.ToString("t", CultureInfo.CurrentCulture));
+            SetText(DateText, now.ToString("d", CultureInfo.CurrentCulture));
+        }
+        if (_nowPlayingGame is null)
+            _clock.Interval = TimeSpan.FromMilliseconds(60_050 - now.Second * 1000 - now.Millisecond);
     }
 
     private IntPtr OnMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         // Waking up, or a new hour set by hand, must not wait for the next minute.
-        if (message is TimeChange or PowerBroadcast) ShowTime();
+        if (message is TimeChange or PowerBroadcast) ShowTime(force: true);
         return IntPtr.Zero;
     }
 

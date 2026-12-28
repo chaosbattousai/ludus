@@ -175,6 +175,22 @@ public class DrawerControllerTests
             _settings, _tags, _lock, _sync, _launcher, file => @"C:\covers\" + file, clock, action => action(), _errors.Add);
     }
 
+    [Fact]
+    public async Task The_bar_can_shrink_before_opening_and_restore_on_dismissal()
+    {
+        List<bool> changes = [];
+        _controller.OpenChanged += open =>
+        {
+            Assert.False(_view.IsOpen);
+            changes.Add(open);
+        };
+        _controller.Toggle();
+        _view.Dismiss();
+        Assert.Equal([true, false], changes);
+        _sync.End();
+        await _controller.Syncing;
+    }
+
     private Game Stored(long id) => _games.Get(id)!;
 
     private void OpenUnlocked()

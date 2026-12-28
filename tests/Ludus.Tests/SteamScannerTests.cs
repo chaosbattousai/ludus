@@ -20,7 +20,9 @@ public sealed class SteamScannerTests : IDisposable
         _temp.Write(@"Steam\steamapps\libraryfolders.vdf", "\"libraryfolders\"\n{\n" + string.Concat(entries) + "}\n");
     }
 
-    private void Manifest(string library, string id, string name, int flags = 4, long played = 0) =>
+    private void Manifest(string library, string id, string name, int flags = 4, long played = 0, string? directory = null)
+    {
+        var install = directory is null ? "" : $"\t\"installdir\"\t\t\"{directory.Replace(@"\", @"\\")}\"\n";
         _temp.Write($@"{library}\steamapps\appmanifest_{id}.acf", $$"""
             "AppState"
             {
@@ -28,8 +30,9 @@ public sealed class SteamScannerTests : IDisposable
             	"name"		"{{name}}"
             	"StateFlags"		"{{flags}}"
             	"LastPlayed"		"{{played}}"
-            }
+            {{install}}}
             """);
+    }
 
     private static IEnumerable<string> Names(ScanOutput scan) =>
         scan.Libraries.SelectMany(l => l.Games).Select(g => g.Name).Order();
@@ -68,6 +71,30 @@ public sealed class SteamScannerTests : IDisposable
         Manifest("Steam", "292030", "The Witcher 3");
 
         Assert.Null(Assert.Single(Scan().Libraries[0].Games).LastPlayed);
+    }
+
+    [Theory]
+    [InlineData("Game Files", "Game Files")]
+    [InlineData("Publisher/Game Files", @"Publisher\Game Files")]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData(".", null)]
+    [InlineData(@"..\Outside", null)]
+    [InlineData(@"Game\..\Another", null)]
+    [InlineData(@"C:\Outside", null)]
+    [InlineData(@"C:Outside", null)]
+    [InlineData(@"\\server\Outside", null)]
+    [InlineData(@"\Outside", null)]
+    [InlineData("Game:Stream", null)]
+    [InlineData("Game. ", null)]
+    public void Only_a_relative_install_directory_is_kept_and_the_game_stays_listed(string? directory, string? expected)
+    {
+        Libraries(Steam);
+        Manifest("Steam", "10", "Display Name", directory: directory);
+
+        var game = Assert.Single(Scan().Libraries[0].Games);
+        Assert.Equal("Display Name", game.Name);
+        Assert.Equal(expected, game.FolderName);
     }
 
     [Fact]

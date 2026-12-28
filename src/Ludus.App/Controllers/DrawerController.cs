@@ -90,6 +90,7 @@ public class DrawerController
 
     /// <summary>Something in the database changed from here, even with the drawer closed.</summary>
     public event Action? LibraryChanged;
+    public event Action<bool>? OpenChanged;
 
     /// <summary>The scan in progress, or the last one.</summary>
     internal Task Syncing { get; private set; } = Task.CompletedTask;
@@ -108,6 +109,7 @@ public class DrawerController
         if (_drawer.JustLostFocus) return;
         Load();
         _drawer.ShowTools(Tools(Filter("")));
+        OpenChanged?.Invoke(true);
         _drawer.Open(_barArea(), _settings.Get().Columns, Filter("").Count);
         Draw(always: true);
         // The one in progress also draws when it ends, whether or not the drawer was closed in between.
@@ -370,5 +372,6 @@ public class DrawerController
         _wantedTags.Clear();
         _isMenuOpen = false;
         _picked = null;
+        OpenChanged?.Invoke(false);
     }
 }

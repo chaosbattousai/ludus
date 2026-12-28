@@ -70,6 +70,8 @@ public record AppSettings(
     /// <summary>The one that the user chose, or null to follow Windows.</summary>
     public Theme? Theme { get; init; }
 
+    public bool NowPlayingCompact { get; init; }
+
     public GameOrder Order { get; init; }
 
     /// <summary>How many of the tags that Steam gives to a game count, from the most voted.</summary>

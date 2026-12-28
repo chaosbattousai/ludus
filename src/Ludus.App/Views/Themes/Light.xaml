@@ -17,4 +17,6 @@
   <SolidColorBrush x:Key="Ludus.SwitchOff" Color="#B4B4B4"/>
   <SolidColorBrush x:Key="Ludus.SwitchKnob" Color="White"/>
   <SolidColorBrush x:Key="Ludus.Accent" Color="{DynamicResource {x:Static SystemColors.AccentColorDark1Key}}"/>
+  <SolidColorBrush x:Key="Ludus.PlayingBackground" Color="#ECECEC"/>
+  <SolidColorBrush x:Key="Ludus.PlayingDot" Color="#19783E"/>
 </ResourceDictionary>

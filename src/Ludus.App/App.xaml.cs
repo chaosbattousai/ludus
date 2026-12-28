@@ -138,7 +138,12 @@ public partial class App : Application
                 platforms, folders, games, settings),
             new CoverService(games, platforms, store, covers, settings, TimeProvider.System),
             new TagService(games, platforms, tags, store, new SteamTagClient(store), TimeProvider.System));
-        var playTime = new PlayTimeController(games, folders, platforms, new RunningPrograms(), TimeProvider.System, _log.Write);
+        var playClock = new AwakeClock();
+        var playTime = new PlayTimeController(games, folders, platforms, new RunningPrograms(), playClock, _log.Write, excluded);
+        var nowPlaying = new NowPlayingController(bar, settings, games, covers.PathOf, playClock, _log.Write);
+        void OnGamesObserved(IReadOnlyList<Game> running, DateTimeOffset now) =>
+            Dispatcher.BeginInvoke(() => nowPlaying.Observe(running, now));
+        playTime.GamesObserved += OnGamesObserved;
         var pins = new PinRepository(database);
         var launcher = new StoreClosingLauncher(
             new ShellGameLauncher(), settings, folders, platforms, new GameProcesses(), new StoreWindows(),
@@ -148,6 +153,8 @@ public partial class App : Application
             new DrawerWindow(), () => bar.Area, games, platforms, folders, settings, tags,
             new NsfwLock(pins, settings, TimeProvider.System), sync, launcher,
             covers.PathOf, TimeProvider.System, action => Dispatcher.BeginInvoke(action), _log.Write);
+        drawer.OpenChanged += nowPlaying.SetDrawerOpen;
+        drawer.LibraryChanged += nowPlaying.RefreshLibrary;
         bar.GamesRequested += drawer.Toggle;
 
         SettingsWindow? open = null;
@@ -156,6 +163,8 @@ public partial class App : Application
         {
             // A NSFW game reaches this form only from the open list, so its mark may be removed; no other one may.
             var editor = new GamesController(games, platforms, covers, links, () => game.IsNsfw, sync, _log.Write);
+            editor.Changed += nowPlaying.RefreshLibrary;
+            editor.Changed += bar.RefreshCustomCover;
             editor.Changed += () => open?.ReloadLibrary();
             new GameForm(editor, editor.Edit(game), game, closesWhenLeft: game.IsNsfw)
             {
@@ -187,8 +196,12 @@ public partial class App : Application
             general.Changed += () => Paint(settings.Get().Theme);
             meterSettings.Changed += controller.ApplySettings;
             general.Changed += controller.ApplySettings;
+            general.Changed += nowPlaying.ApplySettings;
+            var gameSettings = new GamesController(games, platforms, covers, links, () => nsfwLock.IsOpen, sync, _log.Write);
+            gameSettings.Changed += nowPlaying.RefreshLibrary;
+            gameSettings.Changed += bar.RefreshCustomCover;
             open = new SettingsWindow(
-                new GamesController(games, platforms, covers, links, () => nsfwLock.IsOpen, sync, _log.Write),
+                gameSettings,
                 new FoldersController(folders, platforms, sync, _log.Write),
                 new ExclusionsController(excluded, sync, _log.Write),
                 new TagsController(tags, games, settings, () => nsfwLock.IsOpen),
@@ -217,6 +230,10 @@ public partial class App : Application
         bar.Closed += (_, _) =>
         {
             controller.Stop();
+            playTime.GamesObserved -= OnGamesObserved;
+            drawer.OpenChanged -= nowPlaying.SetDrawerOpen;
+            drawer.LibraryChanged -= nowPlaying.RefreshLibrary;
+            nowPlaying.Dispose();
             playTime.Stop();
             Shutdown();
         };

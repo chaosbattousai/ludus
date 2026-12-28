@@ -13,11 +13,16 @@ public class PlayCounter
     private DateTimeOffset? _lookedAt;
     private TimeSpan _sinceSave;
 
+    internal static TimeSpan Gap(DateTimeOffset? last, DateTimeOffset now)
+    {
+        var gap = now - last ?? TimeSpan.Zero;
+        return gap < TimeSpan.Zero || gap > LongestGap ? TimeSpan.Zero : gap;
+    }
+
     /// <returns>The seconds to save now, by game.</returns>
     public IReadOnlyDictionary<long, long> Look(IReadOnlySet<long> running, DateTimeOffset now)
     {
-        var gap = now - _lookedAt ?? TimeSpan.Zero;
-        if (gap < TimeSpan.Zero || gap > LongestGap) gap = TimeSpan.Zero;
+        var gap = Gap(_lookedAt, now);
         foreach (var id in running.Where(_running.Contains)) _unsaved[id] = _unsaved.GetValueOrDefault(id) + gap;
         (_running, _lookedAt) = (running, now);
 

@@ -12,6 +12,18 @@ public sealed class StoreInteropTests : IDisposable
     public void Dispose() => _temp.Dispose();
 
     [Fact]
+    public void An_unreadable_process_table_is_not_an_empty_desktop()
+    {
+        static bool Fail(uint[] ids, uint size, out uint used)
+        {
+            used = 0;
+            return false;
+        }
+
+        Assert.Throws<System.ComponentModel.Win32Exception>(() => Native.ReadProcesses(Fail));
+    }
+
+    [Fact]
     public void A_program_inside_the_folder_counts_until_it_ends()
     {
         var program = _temp.Path(@"game\bin\play.exe");

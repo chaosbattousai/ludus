@@ -8,16 +8,17 @@ namespace Ludus.App.Interop;
 internal sealed class AppBar : IDisposable
 {
     private const uint New = 0, Remove = 1, QueryPosition = 2, SetPosition = 3, TopEdge = 1;
-    private const int PositionChanged = 1, DisplayChange = 0x007E;
+    private const int PositionChanged = 1, DisplayChange = 0x007E, DpiChanged = 0x02E0;
 
     private readonly HwndSource _source;
-    private readonly double _height;
+    private double _height;
     private readonly uint _callback = Native.RegisterWindowMessage("Ludus.AppBar");
     private readonly uint _taskbarCreated = Native.RegisterWindowMessage("TaskbarCreated");
     private Func<MonitorInfo?> _chooseMonitor = () => null;
     private MonitorInfo? _monitor;
     private readonly DispatcherTimer _watch;
     private bool _isPlacing, _isBehind;
+    private DispatcherOperation? _dpiPlacement;
 
     /// <param name="height">In WPF units; scaled to the monitor.</param>
     public AppBar(HwndSource source, double height)
@@ -37,9 +38,17 @@ internal sealed class AppBar : IDisposable
         Place(always: true);
     }
 
+    public void SetHeight(double height)
+    {
+        if (_height == height) return;
+        _height = height;
+        Place(always: false);
+    }
+
     public void Dispose()
     {
         _watch.Stop();
+        _dpiPlacement?.Abort();
         _source.RemoveHook(OnMessage);
         Release();
     }
@@ -107,6 +116,15 @@ internal sealed class AppBar : IDisposable
         else if (message == DisplayChange)
         {
             Place(always: true);
+        }
+        else if (message == DpiChanged && !_isPlacing)
+        {
+            // Let WPF finish applying the new scale before updating the shell reservation.
+            _dpiPlacement ??= _source.Dispatcher.InvokeAsync(() =>
+            {
+                _dpiPlacement = null;
+                Place(always: false);
+            }, DispatcherPriority.Loaded);
         }
         else if (message == _callback && wParam == PositionChanged)
         {

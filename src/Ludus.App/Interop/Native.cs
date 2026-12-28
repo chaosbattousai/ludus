@@ -87,11 +87,22 @@ internal static class Native
     {
         // A disk may have been connected since the last time.
         _drives = Drives();
+        return ReadProcesses(EnumProcesses);
+    }
+
+    internal delegate bool ProcessReader(uint[] ids, uint size, out uint used);
+
+    internal static IReadOnlyList<uint> ReadProcesses(ProcessReader read)
+    {
         var ids = new uint[1024];
-        uint bytes;
-        // A full list may be a cut one.
-        while (EnumProcesses(ids, (uint)ids.Length * sizeof(uint), out bytes) && bytes == ids.Length * sizeof(uint)) ids = new uint[ids.Length * 2];
-        return ids[..(int)(bytes / sizeof(uint))];
+        while (true)
+        {
+            var capacity = (uint)ids.Length * sizeof(uint);
+            if (!read(ids, capacity, out var bytes)) throw new System.ComponentModel.Win32Exception();
+            if (bytes < capacity) return ids[..(int)(bytes / sizeof(uint))];
+            // A full list may be a cut one.
+            ids = new uint[ids.Length * 2];
+        }
     }
 
     /// <summary>The windows that the user can see or has minimized, without menus, messages and other helpers.</summary>
@@ -131,7 +142,7 @@ internal static class Native
 
     [DllImport("ntdll.dll")] private static extern int NtQuerySystemInformation(int kind, ref ProcessName name, int size, IntPtr used);
     [DllImport("kernel32.dll", EntryPoint = "QueryDosDeviceW", CharSet = CharSet.Unicode)] private static extern uint QueryDosDevice(string drive, [Out] char[] device, int length);
-    [DllImport("kernel32.dll", EntryPoint = "K32EnumProcesses")] private static extern bool EnumProcesses([Out] uint[] ids, uint size, out uint used);
+    [DllImport("kernel32.dll", EntryPoint = "K32EnumProcesses", SetLastError = true)] private static extern bool EnumProcesses([Out] uint[] ids, uint size, out uint used);
     [DllImport("user32.dll")] private static extern bool EnumWindows(WindowFound found, IntPtr parameter);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint relation);
