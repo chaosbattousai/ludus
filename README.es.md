@@ -6,9 +6,11 @@
 
 Una barra delgada para tu segundo monitor, con un cajón donde están todos tus juegos instalados, vengan de la tienda que vengan. Un clic abre el cajón y otro inicia el juego.
 
-![La barra, con temperaturas, uso y reloj](docs/images/bar.png)
+![La barra, con temperaturas, uso, FPS y reloj, y debajo el juego en curso](docs/images/playing.es.png)
 
 <img src="docs/images/drawer.es.png" alt="El cajón, con los filtros por etiqueta y las portadas de los juegos instalados en tres columnas" width="420"> <img src="docs/images/random.es.png" alt="Un juego al azar, con sus horas, sus etiquetas y los botones Jugar y Otro" width="420">
+
+<img src="docs/images/week.es.png" alt="Tu semana: el tiempo de cada día y los juegos más jugados" width="844">
 
 > **Versión alpha.** Se hizo para una sola computadora y ahora se comparte. Ahí funciona a diario, pero no se ha probado en muchas otras.
 

@@ -6,9 +6,11 @@
 
 A slim bar for your second monitor, with a drawer that holds every game you have installed, whichever store it came from. One click opens the drawer, another one starts the game.
 
-![The bar, with temperatures, usage and clock](docs/images/bar.png)
+![The bar, with temperatures, usage, FPS and clock, and the game being played below it](docs/images/playing.png)
 
 <img src="docs/images/drawer.png" alt="The drawer, with the filters by tag and the covers of the installed games in three columns" width="420"> <img src="docs/images/random.png" alt="A random game, with its hours, its tags and the buttons Play and Another" width="420">
+
+<img src="docs/images/week.png" alt="Your week: the time of each day and the most played games" width="844">
 
 > **Alpha.** Made for one computer and now shared. It works there every day, but it has not been tried on many others.
 
