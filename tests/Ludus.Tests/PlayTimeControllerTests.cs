@@ -297,6 +297,17 @@ public class PlayTimeControllerTests
     }
 
     [Fact]
+    public void A_hidden_game_has_hours_but_no_sessions()
+    {
+        // Such as a program of Steam that is always open.
+        _games.Modify(1, g => g with { IsHidden = true });
+        Look(6, Program);
+        Look(1);
+        Assert.Empty(_sessions.List());
+        Assert.Equal(175, Seconds());
+    }
+
+    [Fact]
     public void One_given_to_another_game_does_not_take_the_time_that_follows()
     {
         Look(5, Program);

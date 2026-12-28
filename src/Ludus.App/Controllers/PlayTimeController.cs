@@ -62,7 +62,9 @@ public class PlayTimeController(
                 var local = systemClock.GetLocalNow().DateTime;
                 foreach (var id in counted) _seenAt[id] = local;
                 // Only the games that are certain: the ones that share a program would write the same time several times.
-                Save(_counter.Look(counted, now), _recorder.Look(session, now, local));
+                // A hidden one is often not a game, but a program of the store that is always open.
+                var played = installed.Where(g => !g.IsHidden && session.Contains(g.Id)).Select(g => g.Id).ToHashSet();
+                Save(_counter.Look(counted, now), _recorder.Look(played, now, local));
                 _hasFailed = false;
             }
             catch (Exception ex)

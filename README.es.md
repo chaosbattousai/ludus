@@ -88,7 +88,7 @@ Los juegos nuevos y los borrados se detectan al iniciar la barra y cada vez que 
 
 Al terminar el juego, la barra muestra durante 15 segundos cuánto jugaste y tu total de la semana. Cambia el tiempo en **Ajustes**, **General**, **Segundos del resumen**; con 0 se apaga.
 
-Ludus anota cada partida de un minuto o más, de los juegos que reconoce mientras está abierto. Las partidas anteriores no se conocen, tampoco las de Steam. Los juegos que se abren con el mismo programa, como un emulador, tienen horas pero no partidas. En un juego de Steam, cambiar una partida cambia tu semana, no sus horas totales.
+Ludus anota cada partida de un minuto o más, de los juegos que reconoce mientras está abierto. Las partidas anteriores no se conocen, tampoco las de Steam. Los juegos que se abren con el mismo programa, como un emulador, tienen horas pero no partidas. Los juegos ocultos tampoco tienen partidas. En un juego de Steam, cambiar una partida cambia tu semana, no sus horas totales.
 
 Ludus comprueba los juegos cada 15 segundos. El cronómetro empieza cuando reconoce el juego, aunque lo hayas abierto desde otra aplicación, y vuelve a cero si reinicias Ludus. Las horas totales vienen de la biblioteca. Los juegos privados, ocultos o pendientes de clasificación quedan fuera de la barra. Si Windows oculta la ruta del programa, es posible que Ludus no pueda identificarlo.
 
