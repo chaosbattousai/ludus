@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http;
 using System.Reflection;
@@ -113,6 +114,7 @@ public partial class App : Application
         var meters = new MeterRepository(database);
         var excluded = new ExcludedProgramRepository(database);
         var tags = new TagRepository(database);
+        var sessions = new PlaySessionRepository(database);
 
         var rtss = new RtssReader();
         var fps = new FpsMeter(
@@ -139,8 +141,14 @@ public partial class App : Application
             new CoverService(games, platforms, store, covers, settings, TimeProvider.System),
             new TagService(games, platforms, tags, store, new SteamTagClient(store), TimeProvider.System));
         var playClock = new AwakeClock();
-        var playTime = new PlayTimeController(games, folders, platforms, new RunningPrograms(), playClock, _log.Write, excluded, TimeProvider.System);
-        var nowPlaying = new NowPlayingController(bar, settings, games, covers.PathOf, playClock, _log.Write);
+        var playTime = new PlayTimeController(games, folders, platforms, new RunningPrograms(), playClock, _log.Write, excluded, TimeProvider.System, sessions);
+        var nowPlaying = new NowPlayingController(bar, settings, games, covers.PathOf, playClock, _log.Write, SecondsThisWeek);
+        long SecondsThisWeek(Game game)
+        {
+            var start = PlayWeek.StartOf(DateTime.Today, CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek);
+            return PlayWeek.Of(start, sessions.Between(start, start.AddDays(7)), [game]).Seconds;
+        }
+
         void OnGamesObserved(IReadOnlyList<Game> running, DateTimeOffset now) =>
             Dispatcher.BeginInvoke(() => nowPlaying.Observe(running, now));
         playTime.GamesObserved += OnGamesObserved;
@@ -150,12 +158,19 @@ public partial class App : Application
             new Dictionary<string, string> { [Platforms.Ea] = EaPrograms.WindowProgram, [Platforms.Ubisoft] = UbisoftPrograms.WindowProgram },
             TimeProvider.System, step => _ = Poller.Run(TimeSpan.FromMilliseconds(500), step, _log.Write), _log.Write);
         var drawer = new DrawerController(
-            new DrawerWindow(), () => bar.Area, games, platforms, folders, settings, tags,
+            new DrawerWindow(), () => bar.Area, games, platforms, folders, settings, tags, sessions,
             new NsfwLock(pins, settings, TimeProvider.System), sync, launcher,
             covers.PathOf, TimeProvider.System, action => Dispatcher.BeginInvoke(action), _log.Write);
         drawer.OpenChanged += nowPlaying.SetDrawerOpen;
         drawer.LibraryChanged += nowPlaying.RefreshLibrary;
         bar.GamesRequested += drawer.Toggle;
+
+        var about = AboutOfThis();
+        var updates = new UpdateController(
+            bar, new GitHubReleases(store), settings, about.Version,
+            page => Process.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
+            action => Dispatcher.BeginInvoke(action), _log.Write);
+        var closing = new CancellationTokenSource();
 
         SettingsWindow? open = null;
         drawer.LibraryChanged += () => open?.ReloadLibrary();
@@ -197,11 +212,14 @@ public partial class App : Application
             meterSettings.Changed += controller.ApplySettings;
             general.Changed += controller.ApplySettings;
             general.Changed += nowPlaying.ApplySettings;
+            general.Changed += () => _ = updates.Check();
             var gameSettings = new GamesController(games, platforms, covers, links, () => nsfwLock.IsOpen, sync, _log.Write);
             gameSettings.Changed += nowPlaying.RefreshLibrary;
             gameSettings.Changed += bar.RefreshCustomCover;
+            var history = new PlaySessionsController(sessions, games, platforms, () => nsfwLock.IsOpen, TimeProvider.System);
+            history.Changed += nowPlaying.RefreshLibrary;
             open = new SettingsWindow(
-                gameSettings,
+                gameSettings, history,
                 new FoldersController(folders, platforms, sync, _log.Write),
                 new ExclusionsController(excluded, sync, _log.Write),
                 new TagsController(tags, games, settings, () => nsfwLock.IsOpen),
@@ -211,18 +229,18 @@ public partial class App : Application
             open.Show();
         };
 
-        AboutWindow? about = null;
+        AboutWindow? aboutWindow = null;
         bar.AboutRequested += () =>
         {
-            if (about is not null)
+            if (aboutWindow is not null)
             {
-                about.Activate();
+                aboutWindow.Activate();
                 return;
             }
 
-            about = NewAbout();
-            about.Closed += (_, _) => about = null;
-            about.Show();
+            aboutWindow = NewAbout(about);
+            aboutWindow.Closed += (_, _) => aboutWindow = null;
+            aboutWindow.Show();
         };
 
         bar.ExitRequested += bar.Close;
@@ -230,6 +248,7 @@ public partial class App : Application
         bar.Closed += (_, _) =>
         {
             controller.Stop();
+            closing.Cancel();
             playTime.GamesObserved -= OnGamesObserved;
             drawer.OpenChanged -= nowPlaying.SetDrawerOpen;
             drawer.LibraryChanged -= nowPlaying.RefreshLibrary;
@@ -241,15 +260,18 @@ public partial class App : Application
         drawer.Start();
         launcher.Resume(games.List());
         _ = Poller.Run(PlayTimeController.Interval, playTime.Look, _log.Write);
+        _ = updates.Run(closing.Token);
     }
 
-    private static AboutWindow NewAbout()
+    private static AboutInfo AboutOfThis() => AboutInfo.Of(
+        typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion,
+        Environment.Version.ToString(), Environment.OSVersion.Version.ToString(3));
+
+    private static AboutWindow NewAbout(AboutInfo about)
     {
         var program = typeof(App).Assembly;
         return new AboutWindow(
-            AboutInfo.Of(
-                program.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion,
-                Environment.Version.ToString(), Environment.OSVersion.Version.ToString(3)),
+            about,
             program.GetCustomAttribute<AssemblyDescriptionAttribute>()!.Description,
             program.GetCustomAttribute<AssemblyCompanyAttribute>()!.Company);
     }

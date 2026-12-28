@@ -223,11 +223,17 @@
           <TextBlock x:Name="OrderText" FontSize="12" VerticalAlignment="Center"/>
         </StackPanel>
       </Button>
-      <Button x:Name="RandomButton" DockPanel.Dock="Right" Style="{StaticResource Tool}" Margin="8,0,0,0" Click="OnRandom"
+      <Button x:Name="RandomButton" DockPanel.Dock="Right" Style="{StaticResource Tool}" Margin="4,0,0,0" Click="OnRandom"
               ToolTip="{views:Text drawer.random}" AutomationProperties.Name="{views:Text drawer.random}">
         <!-- The font of icons of Windows has no die. -->
         <Path Width="17" Height="17" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
               Data="M4,0H16A4,4,0,0,1,20,4V16A4,4,0,0,1,16,20H4A4,4,0,0,1,0,16V4A4,4,0,0,1,4,0ZM4,1.6A2.4,2.4,0,0,0,1.6,4V16A2.4,2.4,0,0,0,4,18.4H16A2.4,2.4,0,0,0,18.4,16V4A2.4,2.4,0,0,0,16,1.6ZM4.2,6a1.8,1.8,0,1,0,3.6,0a1.8,1.8,0,1,0,-3.6,0ZM12.2,6a1.8,1.8,0,1,0,3.6,0a1.8,1.8,0,1,0,-3.6,0ZM8.2,10a1.8,1.8,0,1,0,3.6,0a1.8,1.8,0,1,0,-3.6,0ZM4.2,14a1.8,1.8,0,1,0,3.6,0a1.8,1.8,0,1,0,-3.6,0ZM12.2,14a1.8,1.8,0,1,0,3.6,0a1.8,1.8,0,1,0,-3.6,0Z"/>
+      </Button>
+      <Button x:Name="WeekButton" DockPanel.Dock="Right" Style="{StaticResource Tool}" Margin="8,0,0,0" Click="OnWeek"
+              ToolTip="{views:Text drawer.week}" AutomationProperties.Name="{views:Text drawer.week}">
+        <!-- Three bars, like the ones it opens. -->
+        <Path Width="16" Height="15" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+              Data="M0,8H4V16H0ZM6,0H10V16H6ZM12,5H16V16H12Z"/>
       </Button>
       <Border Background="{DynamicResource Ludus.Field}" CornerRadius="4" Height="32" VerticalAlignment="Center">
         <DockPanel>
@@ -305,6 +311,9 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
+    </ScrollViewer>
+    <ScrollViewer x:Name="WeekScroller" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed" Background="{DynamicResource Ludus.Background}">
+      <views:WeekView x:Name="WeekPanel" Visibility="Collapsed" MoveRequested="OnMoveWeek" CloseRequested="CloseWeek"/>
     </ScrollViewer>
     </Grid>
     </DockPanel>

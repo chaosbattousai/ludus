@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Ludus.Data.Steam;
+namespace Ludus.Data.Web;
 
 internal static class StoreJson
 {

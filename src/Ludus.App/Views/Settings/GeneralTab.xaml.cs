@@ -46,8 +46,10 @@ public partial class GeneralTab : UserControl, ITab
         ColumnsBox.Text = settings.Columns.ToString();
         IntervalBox.Text = settings.MeterIntervalSeconds.ToString();
         TagLimitBox.Text = settings.SteamTagLimit.ToString();
+        SummaryBox.Text = settings.SummarySeconds.ToString();
         StartupBox.IsChecked = settings.StartWithWindows;
         CloseStoreBox.IsChecked = settings.CloseStoreWindow;
+        UpdatesBox.IsChecked = settings.CheckUpdates;
         ErrorText.Text = "";
     }
 
@@ -57,8 +59,10 @@ public partial class GeneralTab : UserControl, ITab
         Columns = Number(ColumnsBox),
         MeterIntervalSeconds = Number(IntervalBox),
         SteamTagLimit = Number(TagLimitBox),
+        SummarySeconds = Number(SummaryBox),
         StartWithWindows = StartupBox.IsChecked == true,
         CloseStoreWindow = CloseStoreBox.IsChecked == true,
+        CheckUpdates = UpdatesBox.IsChecked == true,
         Language = GeneralController.ChoiceToSave(_general.Get().Language, _shownLanguage, LanguageBox.SelectedValue as string) is { Length: > 0 } language ? language : null,
         Theme = Enum.TryParse<Theme>(ThemeBox.SelectedValue as string, out var theme) ? theme : null
     }));

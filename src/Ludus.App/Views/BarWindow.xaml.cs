@@ -10,7 +10,7 @@ using Ludus.Domain;
 
 namespace Ludus.App.Views;
 
-public partial class BarWindow : Window, IBarView, INowPlayingView
+public partial class BarWindow : Window, IBarView, INowPlayingView, IUpdateView
 {
     private const double BarHeight = 48;
     private const int TimeChange = 0x001E, PowerBroadcast = 0x0218;
@@ -19,6 +19,7 @@ public partial class BarWindow : Window, IBarView, INowPlayingView
     private AppBar? _appBar;
     private IntPtr _frontBefore;
     private long _clockMinute;
+    private string? _newVersion;
 
     public BarWindow()
     {
@@ -26,10 +27,10 @@ public partial class BarWindow : Window, IBarView, INowPlayingView
         _clock.Tick += OnClockTick;
         Loaded += (_, _) =>
         {
-            Texts.Current.Changed += ShowNowPlayingTotal;
-            ShowNowPlayingTotal();
+            Texts.Current.Changed += OnLanguageChanged;
+            OnLanguageChanged();
         };
-        Unloaded += (_, _) => Texts.Current.Changed -= ShowNowPlayingTotal;
+        Unloaded += (_, _) => Texts.Current.Changed -= OnLanguageChanged;
         ShowTime();
         _clock.Start();
     }
@@ -94,6 +95,24 @@ public partial class BarWindow : Window, IBarView, INowPlayingView
     private static void SetText(TextBlock block, string text)
     {
         if (block.Text != text) block.Text = text;
+    }
+
+    public event Action? UpdateRequested;
+
+    public void ShowUpdate(string? version)
+    {
+        _newVersion = version;
+        UpdateDot.Visibility = UpdateItem.Visibility = version is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdateItem.Header = version is null ? "" : Texts.Format("bar.new_version", version);
+    }
+
+    private void OnUpdate(object sender, RoutedEventArgs e) => UpdateRequested?.Invoke();
+
+    /// <summary>What is written with values, which no binding brings up to date.</summary>
+    private void OnLanguageChanged()
+    {
+        ShowNowPlayingTotal();
+        ShowUpdate(_newVersion);
     }
 
     private void OnClockTick(object? sender, EventArgs e)

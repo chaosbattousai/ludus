@@ -16,6 +16,7 @@ public class DrawerControllerTests
         public event Action? FavoritesFilterRequested;
         public event Action<GameOrder>? OrderRequested;
         public event Action? RandomRequested;
+        public event Action<int>? WeekRequested;
         public event Action<Game>? PickAccepted;
         public event Action? FiltersCleared;
         public event Action? AllRequested;
@@ -80,6 +81,9 @@ public class DrawerControllerTests
         }
 
         public void ClosePick() => Pick = null;
+        public (PlayWeek Week, bool HasEarlier, bool HasLater)? Week { get; private set; }
+        public void ShowWeek(PlayWeek week, DateTime today, bool hasEarlier, bool hasLater) => Week = (week, hasEarlier, hasLater);
+        public void MoveWeek(int weeks) => WeekRequested?.Invoke(weeks);
         public void ShowTagsOf(Game game, IReadOnlyList<DrawerTag> tags) => Menu = [.. tags];
         public void ShowTagError(string message) => TagError = message;
         public void CloseTagName() => TagNamesClosed++;
@@ -157,6 +161,7 @@ public class DrawerControllerTests
 
     private readonly FakeDrawer _view = new();
     private readonly FakeSync _sync = new();
+    private readonly FakeSessions _sessions = new();
     private readonly FakeLauncher _launcher = new();
     private readonly FakePins _pins = new();
     private readonly FakeSettings _settings = new();
@@ -172,7 +177,7 @@ public class DrawerControllerTests
         var clock = new FakeClock(Now);
         _lock = new NsfwLock(_pins, _settings, clock);
         _controller = new DrawerController(_view, () => default, _games, new FakePlatforms(Make.Steam, Make.None), new FakeFolders(_games),
-            _settings, _tags, _lock, _sync, _launcher, file => @"C:\covers\" + file, clock, action => action(), _errors.Add);
+            _settings, _tags, _sessions, _lock, _sync, _launcher, file => @"C:\covers\" + file, clock, action => action(), _errors.Add);
     }
 
     [Fact]
@@ -189,6 +194,37 @@ public class DrawerControllerTests
         Assert.Equal([true, false], changes);
         _sync.End();
         await _controller.Syncing;
+    }
+
+    [Fact]
+    public void The_week_moves_between_the_first_session_and_today()
+    {
+        var start = PlayWeek.StartOf(Now, System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek);
+        var game = _games.List().First(g => !g.IsNsfw).Id;
+        _sessions.Add(new PlaySession(0, game, start, start.AddHours(1), 3600));
+        _sessions.Add(new PlaySession(0, game, start.AddDays(-10), start.AddDays(-9), 60));
+        _controller.Toggle();
+        _view.MoveWeek(0);
+        Assert.Equal((start, 3600L, true, false), (_view.Week!.Value.Week.Start, _view.Week.Value.Week.Seconds, _view.Week.Value.HasEarlier, _view.Week.Value.HasLater));
+        _view.MoveWeek(-1);
+        _view.MoveWeek(-1);
+        Assert.Equal((start.AddDays(-14), 60L, false, true), (_view.Week.Value.Week.Start, _view.Week.Value.Week.Seconds, _view.Week.Value.HasEarlier, _view.Week.Value.HasLater));
+        _view.MoveWeek(0);
+        Assert.Equal(start, _view.Week.Value.Week.Start);
+    }
+
+    [Fact]
+    public void The_week_has_the_private_games_only_with_the_lock_open()
+    {
+        var secret = _games.Add(Make.ManualGame(0, "Very secret", nsfw: true));
+        _sessions.Add(new PlaySession(0, secret, Now.AddHours(-1), Now, 3600));
+        _controller.Toggle();
+        _view.MoveWeek(0);
+        Assert.Equal((0L, 0, false), (_view.Week!.Value.Week.Seconds, _view.Week.Value.Week.Games.Count, _view.Week.Value.HasEarlier));
+        _view.Dismiss();
+        OpenUnlocked();
+        _view.MoveWeek(0);
+        Assert.Equal("Very secret", Assert.Single(_view.Week.Value.Week.Games).Game.Name);
     }
 
     private Game Stored(long id) => _games.Get(id)!;

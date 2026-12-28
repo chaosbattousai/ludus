@@ -16,15 +16,8 @@ public static class LastSession
             <= 0 => Texts.Get("time.today"),
             1 => Texts.Get("time.yesterday"),
             <= DaysByName and var days => Texts.Format("time.days_ago", days),
-            _ when day.Year == today.Year => Texts.Format("time.day_month", day.Day, Month(day)),
-            _ => Texts.Format("time.month_year", Month(day), day.Year)
+            _ when day.Year == today.Year => ShortDates.DayMonth(day),
+            _ => ShortDates.MonthYear(day)
         };
-    }
-
-    private static string Month(DateTime day)
-    {
-        var names = Texts.Get("time.short_months").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        // Badly translated: the number is still right.
-        return names.Length == 12 ? names[day.Month - 1] : day.Month.ToString("00");
     }
 }

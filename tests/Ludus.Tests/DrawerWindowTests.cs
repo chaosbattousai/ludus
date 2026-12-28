@@ -46,6 +46,50 @@ public class DrawerWindowTests
         Assert.Equal((Visibility.Collapsed, "", Visibility.Visible), (window.PickPanel.Visibility, window.PickName.Text, window.Scroller.Visibility));
     });
 
+    private static readonly PlayWeek Week = new(new DateTime(2026, 12, 21), [3600, 0, 0, 0, 0, 0, 7200], [new GameTime(Item.Game, 10800)]);
+
+    [Fact]
+    public void The_week_covers_the_list_until_it_is_closed_or_something_else_opens() => OnScreenThread.Run(() =>
+    {
+        var window = new DrawerWindow();
+        void AssertOpen(bool isOpen) => Assert.Equal(isOpen, window.WeekPanel.Visibility == Visibility.Visible && window.Scroller.Visibility == Visibility.Hidden);
+
+        window.ShowPick(Item, [], true);
+        window.ShowWeek(Week, new DateTime(2026, 12, 27), true, false);
+        AssertOpen(true);
+        Assert.Equal(Visibility.Collapsed, window.PickPanel.Visibility);
+        Assert.True(window.CloseLast());
+        AssertOpen(false);
+        Assert.Equal(Visibility.Visible, window.Scroller.Visibility);
+
+        window.ShowWeek(Week, new DateTime(2026, 12, 27), true, false);
+        window.ShowPick(Item, [], true);
+        Assert.Equal((Visibility.Collapsed, Visibility.Visible), (window.WeekPanel.Visibility, window.PickPanel.Visibility));
+        window.ClosePick();
+
+        window.ShowWeek(Week, new DateTime(2026, 12, 27), true, false);
+        window.ShowNsfwState(false);
+        AssertOpen(false);
+        Assert.Empty(window.WeekPanel.GameRows.Items);
+        Assert.Equal("", window.WeekPanel.TotalText.Text);
+    });
+
+    [Fact]
+    public void The_week_says_its_days_its_total_and_whether_there_are_others() => OnScreenThread.Run(() =>
+    {
+        var view = new WeekView();
+        view.Show(Week, new DateTime(2026, 12, 27), true, false);
+        Assert.Equal(("21 dic – 27 dic", "3 h", true, false), (view.RangeText.Text, view.TotalText.Text, view.PreviousButton.IsEnabled, view.NextButton.IsEnabled));
+        var bars = view.DayBars.Items.Cast<WeekView.Bar>().ToList();
+        Assert.Equal(["lun", "mar", "mié", "jue", "vie", "sáb", "dom"], bars.Select(b => b.Label));
+        Assert.Equal([1.0, 0, 2.0], [bars[0].Height / bars[0].Height, bars[1].Height, bars[6].Height / bars[0].Height]);
+        Assert.Equal(["1 h", "", "2 h"], [bars[0].Time, bars[1].Time, bars[6].Time]);
+
+        view.Show(new PlayWeek(new DateTime(2026, 12, 14), new long[7], []), new DateTime(2026, 12, 27), false, true);
+        Assert.Equal(("Sin partidas", false, true), (view.TotalText.Text, view.PreviousButton.IsEnabled, view.NextButton.IsEnabled));
+        Assert.All(view.DayBars.Items.Cast<WeekView.Bar>(), b => Assert.Equal(0, b.Height));
+    });
+
     private static DrawerTools Tools(bool favorites, params DrawerTag[] tags) => new(favorites, false, GameOrder.Name, tags);
 
     private static string[] Names(DrawerWindow window) =>

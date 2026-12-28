@@ -47,6 +47,7 @@ public partial class DrawerWindow : Window, IDrawerView
     public event Action? FavoritesFilterRequested;
     public event Action<GameOrder>? OrderRequested;
     public event Action? RandomRequested;
+    public event Action<int>? WeekRequested;
     public event Action<Game>? PickAccepted;
     public event Action? FiltersCleared;
     public event Action? AllRequested;
@@ -230,6 +231,7 @@ public partial class DrawerWindow : Window, IDrawerView
     public void ShowPick(DrawerItem item, IReadOnlyList<string> tags, bool hasOthers)
     {
         var wasOpen = _pick is not null;
+        CloseWeek();
         CloseTagName();
         ClosePin();
         AnotherButton.IsEnabled = hasOthers;
@@ -284,8 +286,37 @@ public partial class DrawerWindow : Window, IDrawerView
         menu.IsOpen = false;
     }
 
+    public void ShowWeek(PlayWeek week, DateTime today, bool hasEarlier, bool hasLater)
+    {
+        if (!IsWeekOpen)
+        {
+            ClosePick();
+            CloseTagName();
+            ClosePin();
+            Scroller.Visibility = Visibility.Hidden;
+            WeekPanel.Visibility = WeekScroller.Visibility = Visibility.Visible;
+            Fit();
+        }
+
+        WeekPanel.Show(week, today, hasEarlier, hasLater);
+    }
+
+    private bool IsWeekOpen => WeekPanel.Visibility == Visibility.Visible;
+
+    private void CloseWeek()
+    {
+        if (!IsWeekOpen) return;
+        WeekPanel.Clear();
+        WeekPanel.Visibility = WeekScroller.Visibility = Visibility.Collapsed;
+        Scroller.Visibility = Visibility.Visible;
+        Fit();
+        SearchBox.Focus();
+    }
+
+    /// <summary>Closes what covers the list: the random game or the week.</summary>
     public void ClosePick()
     {
+        CloseWeek();
         if (_pick is null) return;
         _pick = null;
         PickName.Text = PickTags.Text = "";
@@ -373,7 +404,7 @@ public partial class DrawerWindow : Window, IDrawerView
     {
         if (PinPanel.Visibility == Visibility.Visible) ShowNsfwState(false);
         else if (_tagged is not null) CloseTagName();
-        else if (_pick is not null) ClosePick();
+        else if (_pick is not null || IsWeekOpen) ClosePick();
         else return false;
         return true;
     }
@@ -386,15 +417,16 @@ public partial class DrawerWindow : Window, IDrawerView
         return Math.Min(rows * (_tileHeight + TileMargin) + PanelEdge + HeaderHeight + filters, (_screenBottom - _bar.Bottom) / _scale);
     }
 
-    /// <summary>The random game needs more than one row of games.</summary>
+    /// <summary>The random game and the week need more than one row of games.</summary>
     private void Fit()
     {
         if (!IsVisible) return;
         var height = HeightFor(_total);
-        if (_pick is not null)
+        if (_pick is not null || IsWeekOpen)
         {
             var filters = FiltersRow.Visibility == Visibility.Visible ? FiltersHeight : 0;
-            var needed = _tileHeight * 2 + PickTextHeight + PanelEdge + HeaderHeight + filters;
+            var body = IsWeekOpen ? WeekView.NeededHeight : _tileHeight * 2 + PickTextHeight;
+            var needed = body + PanelEdge + HeaderHeight + filters;
             height = Math.Max(height, Math.Min(needed, (_screenBottom - _bar.Bottom) / _scale));
         }
 
@@ -465,6 +497,14 @@ public partial class DrawerWindow : Window, IDrawerView
         FiltersCleared?.Invoke();
         SearchBox.Focus();
     }
+
+    private void OnWeek(object sender, RoutedEventArgs e)
+    {
+        if (IsWeekOpen) CloseWeek();
+        else WeekRequested?.Invoke(0);
+    }
+
+    private void OnMoveWeek(int weeks) => WeekRequested?.Invoke(weeks);
 
     private void OnRandom(object sender, RoutedEventArgs e) => RandomRequested?.Invoke();
 

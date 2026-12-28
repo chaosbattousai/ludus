@@ -19,6 +19,7 @@ Una barra delgada para tu segundo monitor, con un cajón donde están todos tus 
 - Toma las portadas de Steam para los juegos de todas las tiendas, así todas se ven iguales. También puedes usar tu propia imagen o pegar un enlace.
 - Pone a cada juego sus **etiquetas**, como acción o carreras, y filtra por ellas.
 - Sabe las **horas** de cada juego: Steam dice las de los suyos y Ludus cuenta las demás mientras está abierto.
+- Muestra **tu semana**: el tiempo de cada día y los juegos que más jugaste.
 - Busca mientras escribes, deja tus **favoritos** primero y ordena los demás por última sesión, nombre u horas.
 - Ofrece un **juego al azar** cuando no sabes qué jugar.
 - Muestra en la barra el **uso de CPU, GPU y RAM, las temperaturas y los FPS**.
@@ -70,6 +71,8 @@ Windows puede avisar que no conoce el programa, porque no está firmado. Elige *
 | Cambiar las etiquetas que hay | **Ajustes**, **Etiquetas**: sus nombres y las etiquetas de Steam que alimentan cada una |
 | Cambiar el orden | El botón junto al buscador: **Última sesión**, **Nombre** u **Horas jugadas** |
 | Ver las horas y la última sesión de un juego | Mira la esquina de su portada |
+| Ver qué jugaste esta semana | Las barras junto al buscador. Las flechas van a otras semanas |
+| Corregir lo que jugaste | **Ajustes**, **Partidas**: agrega, cambia o elimina una partida |
 | No saber qué jugar | El dado junto al buscador: un juego al azar entre los que se ven |
 | Ocultar, marcar como NSFW o editar un juego | Clic derecho en su portada: **Ocultar**, **Marcar NSFW**, **Editar** |
 | Abrir los ajustes, ver la versión o salir | Clic derecho en la barra: **Ajustes**, **Acerca de**, **Cerrar** |
@@ -82,6 +85,10 @@ Windows puede avisar que no conoce el programa, porque no está firmado. Elige *
 Los juegos nuevos y los borrados se detectan al iniciar la barra y cada vez que abres el cajón.
 
 **Jugando ahora** muestra el juego y el tiempo de sesión debajo de la barra. Usa la flecha para integrarlos en la barra o volver a desplegar el banner. Ludus recuerda tu elección. Al abrir el cajón, la partida se oculta temporalmente.
+
+Al terminar el juego, la barra muestra durante 15 segundos cuánto jugaste y tu total de la semana. Cambia el tiempo en **Ajustes**, **General**, **Segundos del resumen**; con 0 se apaga.
+
+Ludus anota cada partida de un minuto o más, de los juegos que reconoce mientras está abierto. Las partidas anteriores no se conocen, tampoco las de Steam. En un juego de Steam, cambiar una partida cambia tu semana, no sus horas totales.
 
 Ludus comprueba los juegos cada 15 segundos. El cronómetro empieza cuando reconoce el juego, aunque lo hayas abierto desde otra aplicación, y vuelve a cero si reinicias Ludus. Las horas totales vienen de la biblioteca. Los juegos privados, ocultos o pendientes de clasificación quedan fuera de la barra. Si Windows oculta la ruta del programa, es posible que Ludus no pueda identificarlo.
 
@@ -191,7 +198,7 @@ Los FPS solo se ven mientras juegas algo que está en el cajón. Abre RivaTuner 
 
 Todo está en `%LOCALAPPDATA%\Ludus`: la base de datos, las portadas y el registro de errores. Las carpetas de tus juegos solo se leen.
 
-Ludus se conecta a internet para dos cosas: envía los nombres de tus juegos, o sus números en Steam, a los servicios públicos de Steam para encontrar sus portadas y sus etiquetas, y abre los enlaces que pegas como portada.
+Ludus se conecta a internet para tres cosas: envía los nombres de tus juegos, o sus números en Steam, a los servicios públicos de Steam para encontrar sus portadas y sus etiquetas; abre los enlaces que pegas como portada; y pregunta a GitHub, al iniciar y una vez al día, si hay una versión nueva. No envía a GitHub nada sobre ti ni sobre tus juegos, y nunca descarga la versión nueva: un punto en la barra te avisa y el menú de la barra abre su página. Se apaga en **Ajustes**, **General**, **Avisar de versiones nuevas**.
 
 El PIN evita miradas curiosas, no a alguien decidido: los juegos siguen visibles en sus tiendas y carpetas. Si lo olvidas, `Ludus.exe --reset-pin` lo borra, y los juegos marcados siguen ocultos hasta que crees uno nuevo.
 

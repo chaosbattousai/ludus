@@ -76,6 +76,12 @@ public record AppSettings(
 
     /// <summary>How many of the tags that Steam gives to a game count, from the most voted.</summary>
     public int SteamTagLimit { get; init; } = 10;
+
+    /// <summary>How long the summary of a game that ended stays in the bar; 0 for none.</summary>
+    public int SummarySeconds { get; init; } = 15;
+
+    /// <summary>Whether GitHub is asked for new versions.</summary>
+    public bool CheckUpdates { get; init; } = true;
 }
 
 /// <summary>Part of the file name of programs that never start a game, such as installers.</summary>

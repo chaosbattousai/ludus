@@ -40,8 +40,11 @@ public sealed class NowPlayingSession
         }
     }
 
-    private static bool CanShow(Game game) => game.IsInstalled && !game.IsHidden && !game.IsNsfw &&
+    public static bool CanShow(Game game) => game.IsInstalled && !game.IsHidden && !game.IsNsfw &&
         (!game.IsDetected || game.IsNsfwDecided);
+
+    /// <summary>As it was in the last observation.</summary>
+    public NowPlayingState? Latest => _active.FirstOrDefault();
 
     public NowPlayingState? Current(DateTimeOffset now) => _active.FirstOrDefault() is { } state
         ? state with { Elapsed = state.Elapsed + PlayCounter.Gap(_last, now) }

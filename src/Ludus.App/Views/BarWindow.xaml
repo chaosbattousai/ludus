@@ -37,6 +37,7 @@
   </Window.Resources>
   <Window.ContextMenu>
     <ContextMenu Closed="OnMenuClosed">
+      <MenuItem x:Name="UpdateItem" Click="OnUpdate" Visibility="Collapsed"/>
       <MenuItem Header="{views:Text settings.title}" Click="OnSettings"/>
       <MenuItem Header="{views:Text about.title}" Click="OnAbout"/>
       <MenuItem Header="{views:Text bar.exit}" Click="OnExit"/>
@@ -76,9 +77,11 @@
           </ControlTemplate>
         </Button.Template>
       </Button>
+      <Ellipse x:Name="UpdateDot" Width="8" Height="8" Fill="{DynamicResource Ludus.Accent}" HorizontalAlignment="Left" VerticalAlignment="Top"
+               Margin="40,8,0,0" IsHitTestVisible="False" Visibility="Collapsed"/>
       <Grid x:Name="NowPlayingCompact" Margin="54,0,0,0" Visibility="Collapsed" ClipToBounds="True" SizeChanged="OnCompactSizeChanged">
         <DockPanel HorizontalAlignment="Left" VerticalAlignment="Center" LastChildFill="True">
-          <Ellipse DockPanel.Dock="Left" Style="{StaticResource PlayingDot}"/>
+          <Ellipse x:Name="CompactDot" DockPanel.Dock="Left" Style="{StaticResource PlayingDot}"/>
           <Button x:Name="ExpandNowPlaying" DockPanel.Dock="Right" Margin="6,0,0,0" Style="{StaticResource ModeArrow}" Click="OnToggleMode"
                   AutomationProperties.AutomationId="ExpandNowPlaying" AutomationProperties.Name="{views:Text now_playing.expand}">
             <Path Data="M 0,0 L 5,5 10,0" Stroke="{DynamicResource Ludus.SecondaryText}"/>
@@ -106,10 +109,11 @@
         <TextBlock x:Name="ExpandedElapsed" DockPanel.Dock="Right" VerticalAlignment="Center" FontFamily="Segoe UI"
                    FontSize="32" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
         <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-          <StackPanel Orientation="Horizontal">
+          <StackPanel x:Name="PlayingHeading" Orientation="Horizontal">
             <Ellipse Style="{StaticResource PlayingDot}"/>
             <TextBlock Text="{views:Text now_playing.title}"/>
           </StackPanel>
+          <TextBlock x:Name="EndedHeading" Text="{views:Text now_playing.ended}" Visibility="Collapsed"/>
           <TextBlock x:Name="ExpandedGameTitle" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
           <TextBlock x:Name="NowPlayingTotal" FontSize="13" Foreground="{DynamicResource Ludus.SecondaryText}" Margin="0,4,0,0"
                      TextTrimming="CharacterEllipsis"/>

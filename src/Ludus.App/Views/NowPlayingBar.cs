@@ -15,6 +15,10 @@ public partial class BarWindow
     private Game? _nowPlayingGame;
     private string? _coverPath;
     private long _coverRequest;
+    private string _elapsed = "";
+
+    /// <summary>Null while the game goes on.</summary>
+    private long? _summary;
 
     public event Action? ModeToggleRequested;
     public event Action? ClockTick;
@@ -22,7 +26,8 @@ public partial class BarWindow
     public void ShowNowPlaying(Game? game, string? coverPath, bool compact)
     {
         var previous = _nowPlayingGame;
-        _nowPlayingGame = game;
+        (_nowPlayingGame, _summary) = (game, null);
+        ShowWhetherItEnded();
         var expanded = game is not null && !compact;
         NowPlayingStrip.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         NowPlayingCompact.Visibility = game is not null && compact ? Visibility.Visible : Visibility.Collapsed;
@@ -50,12 +55,29 @@ public partial class BarWindow
         _appBar?.SetHeight(height);
     }
 
+    public void ShowSummary(long weekSeconds)
+    {
+        _summary = weekSeconds;
+        ShowWhetherItEnded();
+        ShowNowPlayingTotal();
+    }
+
+    private void ShowWhetherItEnded()
+    {
+        var goesOn = _summary is null;
+        PlayingHeading.Visibility = CompactDot.Visibility = goesOn ? Visibility.Visible : Visibility.Collapsed;
+        EndedHeading.Visibility = goesOn ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private string WeekText() => _summary is { } week && PlayTime.Exact(week) is { Length: > 0 } time ? Texts.Format("now_playing.week", time) : "";
+
     public void ShowElapsed(TimeSpan elapsed)
     {
         var hours = elapsed.Ticks / TimeSpan.TicksPerHour;
         var text = FormattableString.Invariant($"{hours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}");
-        var widthMayChange = text.Length != CompactElapsed.Text.Length;
-        SetText(CompactElapsed, text);
+        var widthMayChange = text.Length != _elapsed.Length;
+        _elapsed = text;
+        if (_summary is null) SetText(CompactElapsed, text);
         SetText(ExpandedElapsed, text);
         if (widthMayChange) FitCompactElapsed();
     }
@@ -63,8 +85,10 @@ public partial class BarWindow
     private void ShowNowPlayingTotal()
     {
         var played = PlayTime.Text(_nowPlayingGame?.PlaySeconds ?? 0);
-        SetText(NowPlayingTotal, played.Length == 0 ? "" : Texts.Format("now_playing.total", played));
-        NowPlayingTotal.Visibility = played.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        var text = _summary is not null ? WeekText() : played.Length == 0 ? "" : Texts.Format("now_playing.total", played);
+        SetText(NowPlayingTotal, text);
+        NowPlayingTotal.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        FitCompactElapsed();
     }
 
     // An edit can replace the bytes without changing the saved file name.
@@ -125,11 +149,14 @@ public partial class BarWindow
     private void FitCompactElapsed()
     {
         var typeface = new Typeface(CompactElapsed.FontFamily, CompactElapsed.FontStyle, CompactElapsed.FontWeight, CompactElapsed.FontStretch);
-        var digits = CompactElapsed.Text;
-        var size = new FormattedText(digits, CultureInfo.InvariantCulture, CompactElapsed.FlowDirection, typeface,
-            CompactElapsed.FontSize, Brushes.Transparent, VisualTreeHelper.GetDpi(CompactElapsed).PixelsPerDip);
-        CompactElapsed.Visibility = NowPlayingCompact.ActualWidth >= size.Width + CompactTitleAndControlsWidth
-            ? Visibility.Visible : Visibility.Collapsed;
+        var week = WeekText();
+        var full = week.Length == 0 ? _elapsed : $"{_elapsed} · {week}";
+        SetText(CompactElapsed, Fits(full) ? full : _elapsed);
+        CompactElapsed.Visibility = Fits(_elapsed) ? Visibility.Visible : Visibility.Collapsed;
+
+        bool Fits(string text) => NowPlayingCompact.ActualWidth >= CompactTitleAndControlsWidth +
+            new FormattedText(text, CultureInfo.InvariantCulture, CompactElapsed.FlowDirection, typeface,
+                CompactElapsed.FontSize, Brushes.Transparent, VisualTreeHelper.GetDpi(CompactElapsed).PixelsPerDip).Width;
     }
 
     private void OnToggleMode(object sender, RoutedEventArgs e) => ModeToggleRequested?.Invoke();

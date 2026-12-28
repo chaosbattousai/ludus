@@ -48,6 +48,40 @@ public class NowPlayingViewTests
     });
 
     [Fact]
+    public void The_summary_says_that_it_ended_with_the_time_of_the_week_until_the_next_game() => OnScreenThread.Run(() =>
+    {
+        var window = new BarWindow();
+        window.ShowNowPlaying(Game, null, false);
+        window.ShowElapsed(TimeSpan.FromSeconds(5078));
+        window.ShowSummary(22800);
+        Assert.Equal((Visibility.Collapsed, Visibility.Visible), (window.PlayingHeading.Visibility, window.EndedHeading.Visibility));
+        Assert.Equal(("01:24:38", "6 h 20 min esta semana"), (window.ExpandedElapsed.Text, window.NowPlayingTotal.Text));
+
+        window.ShowNowPlaying(Game, null, true);
+        window.ShowSummary(22800);
+        Lay(window, 1080);
+        Assert.Equal("01:24:38 · 6 h 20 min esta semana", window.CompactElapsed.Text);
+        Assert.Equal(Visibility.Collapsed, window.CompactDot.Visibility);
+        Lay(window, 550);
+        Assert.Equal("01:24:38", window.CompactElapsed.Text);
+
+        window.ShowNowPlaying(Game, null, true);
+        Lay(window, 1080);
+        Assert.Equal(("01:24:38", Visibility.Visible, Visibility.Visible), (window.CompactElapsed.Text, window.CompactDot.Visibility, window.PlayingHeading.Visibility));
+    });
+
+    [Fact]
+    public void A_new_version_puts_a_dot_and_a_line_in_the_menu() => OnScreenThread.Run(() =>
+    {
+        var window = new BarWindow();
+        Assert.Equal((Visibility.Collapsed, Visibility.Collapsed), (window.UpdateDot.Visibility, window.UpdateItem.Visibility));
+        window.ShowUpdate("0.2.0");
+        Assert.Equal((Visibility.Visible, Visibility.Visible, "Versión nueva: 0.2.0"), (window.UpdateDot.Visibility, window.UpdateItem.Visibility, (string)window.UpdateItem.Header));
+        window.ShowUpdate(null);
+        Assert.Equal((Visibility.Collapsed, Visibility.Collapsed), (window.UpdateDot.Visibility, window.UpdateItem.Visibility));
+    });
+
+    [Fact]
     public void Both_modes_share_elapsed_time_beyond_one_day() => OnScreenThread.Run(() =>
     {
         var window = new BarWindow();

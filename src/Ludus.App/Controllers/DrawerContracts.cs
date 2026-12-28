@@ -35,6 +35,9 @@ public interface IDrawerView
     event Action<GameOrder>? OrderRequested;
     event Action? RandomRequested;
 
+    /// <summary>0 for the week of today; otherwise how many weeks to move from the one on the screen.</summary>
+    event Action<int>? WeekRequested;
+
     /// <summary>To start the game that was offered.</summary>
     event Action<Game>? PickAccepted;
 
@@ -84,6 +87,7 @@ public interface IDrawerView
     /// <param name="hasOthers">False when it is the only one that can be offered.</param>
     void ShowPick(DrawerItem item, IReadOnlyList<string> tags, bool hasOthers);
     void ClosePick();
+    void ShowWeek(PlayWeek week, DateTime today, bool hasEarlier, bool hasLater);
 
     /// <summary>In the menu that is opening.</summary>
     void ShowTagsOf(Game game, IReadOnlyList<DrawerTag> tags);

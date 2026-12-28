@@ -132,3 +132,33 @@ internal sealed class FakeExclusions(params string[] seed) : IExcludedProgramRep
     public void Update(ExcludedProgram excluded) => _items[_items.FindIndex(e => e.Id == excluded.Id)] = excluded;
     public void Delete(long id) => _items.RemoveAll(e => e.Id == id);
 }
+
+internal sealed class FakeSessions(params PlaySession[] seed) : IPlaySessionRepository
+{
+    private readonly List<PlaySession> _items = [.. seed];
+
+    /// <summary>What saving throws.</summary>
+    public Exception? Failure { get; set; }
+
+    public IReadOnlyList<PlaySession> List() => [.. _items.OrderByDescending(s => s.StartedAt)];
+    public IReadOnlyList<PlaySession> Between(DateTime from, DateTime to) => [.. List().Where(s => s.StartedAt >= from && s.StartedAt < to)];
+    public PlaySession? Get(long id) => _items.FirstOrDefault(s => s.Id == id);
+
+    public long Add(PlaySession session)
+    {
+        if (Failure is { } failure) throw failure;
+        var id = _items.Count == 0 ? 1 : _items.Max(s => s.Id) + 1;
+        _items.Add(session with { Id = id });
+        return id;
+    }
+
+    public void Update(PlaySession session) => _items[_items.FindIndex(s => s.Id == session.Id)] = session;
+
+    public void Extend(long id, DateTime endedAt, long seconds)
+    {
+        if (Failure is { } failure) throw failure;
+        if (Get(id) is { } session) Update(session with { EndedAt = endedAt, Seconds = session.Seconds + seconds });
+    }
+
+    public void Delete(long id) => _items.RemoveAll(s => s.Id == id);
+}

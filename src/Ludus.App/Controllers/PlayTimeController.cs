@@ -8,18 +8,22 @@ public interface IRunningPrograms
     IReadOnlyList<string> List();
 }
 
-/// <summary>Counts the time of the games whose store does not say it, whoever started them, and records their last session.</summary>
+/// <summary>
+/// Records when each game is played, whoever started it, and counts the time of the ones whose store does not say it.
+/// </summary>
 /// <param name="clock">For the time played: it may stop while the computer sleeps.</param>
 /// <param name="systemClock">For the date of the last session.</param>
 public class PlayTimeController(
     IGameRepository games, ILibraryFolderRepository folders, IPlatformRepository platforms, IRunningPrograms programs, TimeProvider clock,
-    Action<Exception> logError, IExcludedProgramRepository exclusions, TimeProvider systemClock)
+    Action<Exception> logError, IExcludedProgramRepository exclusions, TimeProvider systemClock,
+    IPlaySessionRepository sessions)
 {
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(15);
 
     // The looks come from a thread and the end from another.
     private readonly Lock _gate = new();
     private readonly PlayCounter _counter = new();
+    private readonly SessionRecorder _recorder = new();
     // The time may be saved long after the game ended.
     private readonly Dictionary<long, DateTime> _seenAt = [];
     private bool _isStopped;
@@ -55,8 +59,11 @@ public class PlayTimeController(
 
                 var places = installed.SelectMany(g => GameFolders.Of(g, known, stores).Select(folder => (g, folder))).ToList();
                 var counted = GameFolders.Running(places, running);
-                foreach (var id in counted) _seenAt[id] = systemClock.GetLocalNow().DateTime;
-                Save(_counter.Look(counted, now));
+                var local = systemClock.GetLocalNow().DateTime;
+                foreach (var id in counted) _seenAt[id] = local;
+                // The games of a store that says their time are only in what was observed.
+                var played = counted.Union(observed.Select(g => g.Id)).ToHashSet();
+                Save(_counter.Look(counted, now), _recorder.Look(played, now, local));
                 _hasFailed = false;
             }
             catch (Exception ex)
@@ -79,7 +86,7 @@ public class PlayTimeController(
             _isStopped = true;
             try
             {
-                Save(_counter.Flush());
+                Save(_counter.Flush(), _recorder.Finish());
             }
             catch (Exception ex)
             {
@@ -88,7 +95,7 @@ public class PlayTimeController(
         }
     }
 
-    private void Save(IReadOnlyDictionary<long, long> seconds)
+    private void Save(IReadOnlyDictionary<long, long> seconds, IReadOnlyList<PlaySession> played)
     {
         List<Exception> failures = [];
         foreach (var (id, more) in seconds)
@@ -109,6 +116,33 @@ public class PlayTimeController(
             }
         }
 
+        foreach (var session in played)
+        {
+            try
+            {
+                Save(session);
+            }
+            catch (Exception ex)
+            {
+                // The recorder gives it again in the next look.
+                failures.Add(ex);
+            }
+        }
+
         if (failures.Count > 0) throw new AggregateException(failures);
+    }
+
+    private void Save(PlaySession session)
+    {
+        if (games.Get(session.GameId) is null)
+        {
+            _recorder.Forget(session);
+            return;
+        }
+
+        var id = session.Id;
+        if (id == 0) id = sessions.Add(session);
+        else sessions.Extend(id, session.EndedAt, session.Seconds);
+        _recorder.Saved(session, id);
     }
 }

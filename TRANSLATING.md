@@ -28,7 +28,7 @@ If your language is not in the list, the file has an error, such as a missing co
 
 - **Keep `{0}`, `{1}` and `{2}`.** Ludus puts a name or a number there. You can move them: `Delete {0}?` may be `{0} löschen?`.
 - **Keep it short.** Buttons have room for one or two words.
-- `time.short_months` has the twelve short names of the months, from January, with a space between them.
+- `time.short_months` has the twelve short names of the months, from January, and `time.short_days` the seven of the days, from Sunday, with a space between them.
 - A text that you leave out is shown in English.
 - `NSFW`, `PIN`, the names of the meters and those of the stores are not translated. The date follows the format of Windows.
 - To change only some texts of a language that Ludus already has, make a file with its code and only those lines.

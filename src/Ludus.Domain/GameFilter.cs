@@ -41,6 +41,10 @@ public static class GameFilter
     public static IReadOnlyList<Game> ForSettings(IEnumerable<Game> games, bool isUnlocked) =>
         games.Where(g => isUnlocked || !MayBeNsfw(g)).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
+    /// <summary>The ones whose time may be seen: as in the drawer, and also the ones that are not installed any more.</summary>
+    public static IReadOnlyList<Game> ForWeek(IEnumerable<Game> games, bool showNsfw) =>
+        games.Where(g => !g.IsHidden && g.IsNsfw == showNsfw && !IsMarkPending(g)).ToList();
+
     internal static bool MayBeNsfw(Game game) => game.IsNsfw || IsMarkPending(game);
 
     /// <summary>A new game of a store waits for the answer, or it could show an adult title for a moment.</summary>

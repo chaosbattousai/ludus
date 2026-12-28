@@ -1,3 +1,4 @@
+using System.Globalization;
 using Ludus.App.Interop;
 using Ludus.Domain;
 
@@ -13,6 +14,7 @@ public class DrawerController
     private readonly ILibraryFolderRepository _folders;
     private readonly ISettingsRepository _settings;
     private readonly ITagRepository _tags;
+    private readonly IPlaySessionRepository _sessions;
     private readonly NsfwLock _lock;
     private readonly ILibrarySync _sync;
     private readonly IGameLauncher _launcher;
@@ -32,16 +34,18 @@ public class DrawerController
     private bool _onlyFavorites, _isMenuOpen, _isDrawingPending;
     private readonly HashSet<long> _wantedTags = [];
     private long? _picked;
+    private DateTime _week;
     private string? _newPin;
     private int _run;
 
     /// <param name="onUi">Runs an action in the thread of the views.</param>
     public DrawerController(
         IDrawerView drawer, Func<PixelRect> barArea, IGameRepository games, IPlatformRepository platforms,
-        ILibraryFolderRepository folders, ISettingsRepository settings, ITagRepository tags, NsfwLock nsfwLock,
+        ILibraryFolderRepository folders, ISettingsRepository settings, ITagRepository tags, IPlaySessionRepository sessions, NsfwLock nsfwLock,
         ILibrarySync sync, IGameLauncher launcher, Func<string, string> coverPath, TimeProvider clock, Action<Action> onUi, Action<Exception> logError)
     {
-        (_drawer, _barArea, _games, _platforms, _folders, _settings, _tags) = (drawer, barArea, games, platforms, folders, settings, tags);
+        (_drawer, _barArea, _games, _platforms, _folders, _settings, _tags, _sessions) =
+            (drawer, barArea, games, platforms, folders, settings, tags, sessions);
         (_lock, _sync, _launcher, _coverPath, _clock, _onUi, _logError) = (nsfwLock, sync, launcher, coverPath, clock, onUi, logError);
 
         drawer.QueryChanged += Draw;
@@ -57,6 +61,7 @@ public class DrawerController
         };
         drawer.OrderRequested += Sort;
         drawer.RandomRequested += Pick;
+        drawer.WeekRequested += ShowWeek;
         drawer.PickAccepted += LaunchPick;
         drawer.FiltersCleared += ShowAll;
         drawer.AllRequested += ShowAll;
@@ -265,6 +270,17 @@ public class DrawerController
         _picked = item.Game.Id;
         var titles = _knownTags.Where(t => Has(item.Game, t.Id)).Select(t => t.Title).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
         _drawer.ShowPick(item, titles, _shown.Count > 1);
+    }
+
+    private void ShowWeek(int move)
+    {
+        var today = _clock.GetLocalNow().DateTime.Date;
+        var current = PlayWeek.StartOf(today, CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek);
+        _week = move == 0 ? current : _week.AddDays(7 * move);
+        var games = GameFilter.ForWeek(_games.List(), _lock.IsOpen);
+        var ids = games.Select(g => g.Id).ToHashSet();
+        var sessions = _sessions.List().Where(s => ids.Contains(s.GameId)).ToList();
+        _drawer.ShowWeek(PlayWeek.Of(_week, sessions, games), today, sessions.Any(s => s.StartedAt < _week), _week < current);
     }
 
     /// <summary>The offer may have been on the screen for a while, so it is checked again.</summary>

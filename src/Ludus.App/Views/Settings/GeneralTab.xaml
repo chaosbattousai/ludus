@@ -17,8 +17,11 @@
       <TextBox x:Name="IntervalBox" Margin="0,4,0,12" AutomationProperties.Name="{views:Text general.interval}"/>
       <TextBlock Text="{views:Text general.tags_per_game}"/>
       <TextBox x:Name="TagLimitBox" Margin="0,4,0,12" AutomationProperties.Name="{views:Text general.tags_per_game}"/>
+      <TextBlock Text="{views:Text general.summary_seconds}"/>
+      <TextBox x:Name="SummaryBox" Margin="0,4,0,12" AutomationProperties.Name="{views:Text general.summary_seconds}"/>
       <CheckBox x:Name="StartupBox" Content="{views:Text general.start_with_windows}" Margin="0,0,0,12"/>
       <CheckBox x:Name="CloseStoreBox" Content="{views:Text general.close_store}" Margin="0,0,0,12"/>
+      <CheckBox x:Name="UpdatesBox" Content="{views:Text general.check_updates}" Margin="0,0,0,12"/>
       <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Ludus.Error}" TextWrapping="Wrap" MinHeight="20"/>
       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
         <Button x:Name="SaveButton" Content="{views:Text common.save}" Click="OnSave" MinWidth="100" Margin="0,0,8,0"/>

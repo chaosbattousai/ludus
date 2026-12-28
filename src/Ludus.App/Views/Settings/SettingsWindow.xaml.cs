@@ -10,13 +10,14 @@ public partial class SettingsWindow : Window
     private readonly PinController _pin;
 
     public SettingsWindow(
-        GamesController games, FoldersController folders, ExclusionsController exclusions, TagsController tags, PlatformsController platforms,
+        GamesController games, PlaySessionsController sessions, FoldersController folders, ExclusionsController exclusions, TagsController tags, PlatformsController platforms,
         MetersController meters, GeneralController general, PinController pin)
     {
         Palette.Dress(this);
         InitializeComponent();
         _pin = pin;
         Add(TextExtension.To("app.games"), new GamesTab(games));
+        Add(TextExtension.To("tabs.sessions"), new SessionsTab(sessions));
         Add(TextExtension.To("tabs.folders"), new FoldersTab(folders));
         Add(TextExtension.To("tabs.exclusions"), new ExclusionsTab(exclusions));
         Add(TextExtension.To("tabs.tags"), new TagsTab(tags));

@@ -19,6 +19,7 @@ A slim bar for your second monitor, with a drawer that holds every game you have
 - Gets the covers from Steam, for the games of every store, so they all look the same. You can also use your own image or paste a link.
 - Gives each game its **tags**, such as action or racing, and filters by them.
 - Knows the **hours** of each game: Steam says the ones of its games, and Ludus counts the rest while it is open.
+- Shows **your week**: the time of each day and the games you played most.
 - Searches as you type, keeps your **favorites** first and orders the rest by last session, name or hours.
 - Offers a **random game** when you do not know what to play.
 - Shows **CPU, GPU and RAM usage, temperatures and FPS** on the bar.
@@ -70,6 +71,8 @@ Windows may warn that it does not know the program, because it is not signed. Ch
 | Change the tags there are | **Settings**, **Tags**: their names and the tags of Steam that feed each one |
 | Change the order | The button next to the search: **Last session**, **Name** or **Hours played** |
 | See the hours and the last session of a game | Look at the corner of its cover |
+| See what you played this week | The bars next to the search. The arrows go to other weeks |
+| Correct what you played | **Settings**, **Sessions**: add, change or delete a session |
 | Not know what to play | The die next to the search: a random game among the ones being shown |
 | Hide, mark as NSFW or edit a game | Right-click its cover: **Hide**, **Mark as NSFW**, **Edit** |
 | Open the settings, see the version or exit | Right-click the bar: **Settings**, **About**, **Exit** |
@@ -82,6 +85,10 @@ Windows may warn that it does not know the program, because it is not signed. Ch
 New and deleted games are noticed when the bar starts and each time the drawer opens.
 
 **Now playing** shows the game and session timer below the bar. Use the arrow to fit them into the bar or expand the banner again. Ludus remembers your choice. Opening the drawer temporarily hides the game.
+
+When the game ends, the bar shows for 15 seconds how long you played and your total of the week. Change the time in **Settings**, **General**, **Seconds of the summary**; 0 turns it off.
+
+Ludus writes down each session of one minute or more, for the games it recognizes while it is open. Older sessions are not known, not even the ones of Steam. In a game of Steam, changing a session changes your week, not its total hours.
 
 Ludus checks every 15 seconds. The timer starts when Ludus recognizes the game, even if you launched it elsewhere, and restarts if you reopen Ludus. Total hours come from the library. Private, hidden and unclassified games stay off the bar. Some games cannot be identified because Windows hides their program path.
 
@@ -191,7 +198,7 @@ The FPS are shown only while you play a game that is in the drawer. Open RivaTun
 
 Everything is in `%LOCALAPPDATA%\Ludus`: the database, the covers and the error log. The folders of your games are only read.
 
-Ludus connects to the internet for two things: it sends the names of your games, or their numbers in Steam, to the public services of Steam to find their covers and their tags, and it opens the links that you paste as a cover.
+Ludus connects to the internet for three things: it sends the names of your games, or their numbers in Steam, to the public services of Steam to find their covers and their tags; it opens the links that you paste as a cover; and it asks GitHub, when it starts and once a day, whether there is a new version. It sends nothing about you or your games to GitHub, and it never downloads the new version: a dot on the bar tells you, and the menu of the bar opens its page. Turn it off in **Settings**, **General**, **Tell about new versions**.
 
 The PIN stops curious eyes, not a determined person: the games are still visible in their stores and folders. If you forget it, `Ludus.exe --reset-pin` removes it, and the marked games stay hidden until you create a new one.
 

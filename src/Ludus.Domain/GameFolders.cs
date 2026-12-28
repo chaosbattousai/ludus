@@ -76,12 +76,15 @@ public static class GameFolders
         return found;
     }
 
+    /// <summary>Whether the hours of the game are the ones that its store says.</summary>
+    public static bool IsTimedByStore(Game game, IReadOnlyList<Platform> platforms) =>
+        game.IsDetected && platforms.Any(p => p.Id == game.PlatformId && p.Code == Platforms.Steam);
+
     /// <summary>Where a game can be recognized as running, including games whose store counts their time.</summary>
     public static IReadOnlyList<string> ForSession(
         Game game, IReadOnlyList<LibraryFolder> folders, IReadOnlyList<Platform> platforms, bool includeDisabled = false)
     {
-        if (!game.IsDetected || !platforms.Any(p => p.Id == game.PlatformId && p.Code == Platforms.Steam))
-            return Of(game, folders, platforms);
+        if (!IsTimedByStore(game, platforms)) return Of(game, folders, platforms);
 
         var library = folders.FirstOrDefault(f => f.Id == game.LibraryFolderId && f.PlatformId == game.PlatformId && (includeDisabled || f.IsEnabled));
         return library is not null && SteamGamePath(library.Path, game.FolderName) is { } path ? [path] : [];

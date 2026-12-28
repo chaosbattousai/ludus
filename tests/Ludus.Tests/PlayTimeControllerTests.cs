@@ -24,11 +24,12 @@ public class PlayTimeControllerTests
     private readonly FakeClock _systemClock = new(new DateTime(2026, 12, 28, 9, 30, 0));
     private readonly FakePrograms _programs = new();
     private readonly FakeGames _games = new(Make.ManualGame(1, "Mine") with { PlaySeconds = 100 }, Make.SteamGame(2, "Of Steam"));
+    private readonly FakeSessions _sessions = new();
     private readonly List<Exception> _errors = [];
     private readonly PlayTimeController _controller;
 
     public PlayTimeControllerTests() => _controller = new PlayTimeController(
-        _games, new FakeFolders(_games, Make.Folder(1, @"J:\SteamLibrary")), new FakePlatforms(Make.Steam, Make.None), _programs, _clock, _errors.Add, new FakeExclusions("setup"), _systemClock);
+        _games, new FakeFolders(_games, Make.Folder(1, @"J:\SteamLibrary")), new FakePlatforms(Make.Steam, Make.None), _programs, _clock, _errors.Add, new FakeExclusions("setup"), _systemClock, _sessions);
 
     private void Look(int times, params string[] running)
     {
@@ -49,7 +50,7 @@ public class PlayTimeControllerTests
         const string target = @"J:\SteamLibrary\steamapps\common\Mine\game.exe";
         _games.Add(Make.ManualGame(0, "Shortcut") with { LaunchTarget = target });
         var controller = new PlayTimeController(_games, new FakeFolders(_games, Make.Folder(1, @"J:\SteamLibrary", enabled: false)),
-            new FakePlatforms(Make.Steam, Make.None), _programs, _clock, _errors.Add, new FakeExclusions(), _systemClock);
+            new FakePlatforms(Make.Steam, Make.None), _programs, _clock, _errors.Add, new FakeExclusions(), _systemClock, _sessions);
         IReadOnlyList<Game>? observed = null;
         controller.GamesObserved += (games, _) => observed = games;
         _programs.Running = [target];
@@ -270,5 +271,65 @@ public class PlayTimeControllerTests
     {
         Look(9, Program);
         Assert.Equal(220, Seconds());
+    }
+
+    private static readonly DateTime Began = new(2026, 12, 28, 9, 30, 0);
+    private const string OfSteam = @"J:\SteamLibrary\steamapps\common\Of Steam\game.exe";
+
+    [Fact]
+    public void Every_game_has_its_sessions_also_the_ones_of_Steam()
+    {
+        _games.Modify(2, g => g with { FolderName = "Of Steam" });
+        Look(6, Program, OfSteam);
+        Look(1);
+        Assert.Equal([(1L, Began, 75L), (2L, Began, 75L)], _sessions.List().Select(s => (s.GameId, s.StartedAt, s.Seconds)).Order());
+        Assert.Equal((175L, 0L), (Seconds(), Seconds(2)));
+    }
+
+    [Fact]
+    public void A_session_that_could_not_be_saved_is_saved_later_and_the_hours_do_not_wait()
+    {
+        _sessions.Failure = new InvalidOperationException();
+        Look(6, Program);
+        Look(1);
+        Assert.Equal((175L, 1), (Seconds(), _errors.Count));
+        _sessions.Failure = null;
+        Look(2);
+        Assert.Equal(75, Assert.Single(_sessions.List()).Seconds);
+        Assert.Equal(175, Seconds());
+    }
+
+    [Fact]
+    public void Failing_hours_do_not_stop_the_sessions()
+    {
+        _games.Failure = _ => new InvalidOperationException();
+        Look(6, Program);
+        Assert.Equal(60, Assert.Single(_sessions.List()).Seconds);
+    }
+
+    [Fact]
+    public void Deleting_the_one_in_progress_or_its_game_is_not_an_error()
+    {
+        Look(5, Program);
+        _sessions.Delete(1);
+        Look(5, Program);
+        Assert.Empty(_sessions.List());
+        _games.Delete(1);
+        _controller.Stop();
+        Assert.Empty(_sessions.List());
+        Assert.Empty(_errors);
+    }
+
+    [Fact]
+    public void Stopping_saves_the_session_before_the_observers_would_know()
+    {
+        long? seen = null;
+        _controller.GamesObserved += (games, _) => seen = games.Count == 0 ? _sessions.List().Sum(s => s.Seconds) : null;
+        Look(6, Program);
+        Look(1);
+        Assert.Equal(75, seen);
+        Look(6, Program);
+        _controller.Stop();
+        Assert.Equal(150, _sessions.List().Sum(s => s.Seconds));
     }
 }
