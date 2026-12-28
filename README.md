@@ -88,7 +88,7 @@ New and deleted games are noticed when the bar starts and each time the drawer o
 
 When the game ends, the bar shows for 15 seconds how long you played and your total of the week. Change the time in **Settings**, **General**, **Seconds of the summary**; 0 turns it off.
 
-Ludus writes down each session of one minute or more, for the games it recognizes while it is open. Older sessions are not known, not even the ones of Steam. In a game of Steam, changing a session changes your week, not its total hours.
+Ludus writes down each session of one minute or more, for the games it recognizes while it is open. Older sessions are not known, not even the ones of Steam. Games that open with the same program, such as an emulator, have hours but no sessions. In a game of Steam, changing a session changes your week, not its total hours.
 
 Ludus checks every 15 seconds. The timer starts when Ludus recognizes the game, even if you launched it elsewhere, and restarts if you reopen Ludus. Total hours come from the library. Private, hidden and unclassified games stay off the bar. Some games cannot be identified because Windows hides their program path.
 

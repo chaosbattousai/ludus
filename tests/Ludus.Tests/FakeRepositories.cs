@@ -154,10 +154,10 @@ internal sealed class FakeSessions(params PlaySession[] seed) : IPlaySessionRepo
 
     public void Update(PlaySession session) => _items[_items.FindIndex(s => s.Id == session.Id)] = session;
 
-    public void Extend(long id, DateTime endedAt, long seconds)
+    public void Extend(long id, long gameId, DateTime endedAt, long seconds)
     {
         if (Failure is { } failure) throw failure;
-        if (Get(id) is { } session) Update(session with { EndedAt = endedAt, Seconds = session.Seconds + seconds });
+        if (Get(id) is { } session && session.GameId == gameId) Update(session with { EndedAt = endedAt, Seconds = session.Seconds + seconds });
     }
 
     public void Delete(long id) => _items.RemoveAll(s => s.Id == id);

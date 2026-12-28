@@ -287,6 +287,27 @@ public class PlayTimeControllerTests
     }
 
     [Fact]
+    public void Games_that_share_a_program_do_not_multiply_the_time()
+    {
+        const string emulator = @"J:\Emulator\emulator.exe";
+        for (var i = 0; i < 3; i++) _games.Add(Make.ManualGame(0, "Rom " + i) with { LaunchTarget = emulator });
+        Look(6, emulator, Program);
+        Look(1);
+        Assert.Equal((1L, 75L), (Assert.Single(_sessions.List()).GameId, _sessions.List()[0].Seconds));
+    }
+
+    [Fact]
+    public void One_given_to_another_game_does_not_take_the_time_that_follows()
+    {
+        Look(5, Program);
+        var moved = _sessions.Get(1)! with { GameId = 2 };
+        _sessions.Update(moved);
+        Look(5, Program);
+        _controller.Stop();
+        Assert.Equal([moved], _sessions.List());
+    }
+
+    [Fact]
     public void A_session_that_could_not_be_saved_is_saved_later_and_the_hours_do_not_wait()
     {
         _sessions.Failure = new InvalidOperationException();

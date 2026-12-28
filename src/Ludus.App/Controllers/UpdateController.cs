@@ -23,6 +23,7 @@ public class UpdateController
     private readonly Action<Action> _onUi;
     private readonly Action<Exception> _logError;
     private Release? _newer;
+    private bool _isOn;
 
     public UpdateController(
         IUpdateView view, IReleases releases, ISettingsRepository settings, string current, Action<Uri> open, Action<Action> onUi, Action<Exception> logError)
@@ -48,11 +49,15 @@ public class UpdateController
         }
     }
 
+    /// <summary>Asks only when the setting was turned on or off.</summary>
+    public Task ApplySettings() => _settings.Get().CheckUpdates == _isOn ? Task.CompletedTask : Check();
+
     public async Task Check()
     {
         try
         {
-            if (!_settings.Get().CheckUpdates)
+            _isOn = _settings.Get().CheckUpdates;
+            if (!_isOn)
             {
                 Show(null);
                 return;

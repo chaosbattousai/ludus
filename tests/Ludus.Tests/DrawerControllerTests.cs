@@ -80,7 +80,7 @@ public class DrawerControllerTests
             (Pick, PickHasOthers) = (item.Game, hasOthers);
         }
 
-        public void ClosePick() => Pick = null;
+        public void ClosePick() => (Pick, Week) = (null, null);
         public (PlayWeek Week, bool HasEarlier, bool HasLater)? Week { get; private set; }
         public void ShowWeek(PlayWeek week, DateTime today, bool hasEarlier, bool hasLater) => Week = (week, hasEarlier, hasLater);
         public void MoveWeek(int weeks) => WeekRequested?.Invoke(weeks);
@@ -225,6 +225,23 @@ public class DrawerControllerTests
         OpenUnlocked();
         _view.MoveWeek(0);
         Assert.Equal("Very secret", Assert.Single(_view.Week.Value.Week.Games).Game.Name);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_week_closes_when_one_of_its_games_may_not_be_named_any_more(bool withMenu)
+    {
+        _sessions.Add(new PlaySession(0, 1, Now.AddHours(-1), Now, 3600));
+        _controller.Toggle();
+        _view.MoveWeek(0);
+        if (withMenu) _view.OpenMenu();
+        _games.Modify(2, g => g with { IsNsfw = true });
+        _sync.OnChange!();
+        Assert.NotNull(_view.Week);
+        _games.Modify(1, g => g with { IsNsfw = true });
+        _sync.OnChange!();
+        Assert.Null(_view.Week);
     }
 
     private Game Stored(long id) => _games.Get(id)!;

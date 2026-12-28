@@ -35,6 +35,8 @@ public class DrawerController
     private readonly HashSet<long> _wantedTags = [];
     private long? _picked;
     private DateTime _week;
+    // The ones that the week on the screen names.
+    private IReadOnlyList<long> _weekGames = [];
     private string? _newPin;
     private int _run;
 
@@ -156,6 +158,13 @@ public class DrawerController
     {
         if (!_drawer.IsOpen) return;
         Load();
+        var nameable = GameFilter.ForWeek(_known, _knownPlatforms, _knownFolders, _lock.IsOpen).Select(g => g.Id).ToHashSet();
+        if (!_weekGames.All(nameable.Contains))
+        {
+            _weekGames = [];
+            _drawer.ClosePick();
+        }
+
         if (_isMenuOpen)
         {
             var listed = Filter("").Select(g => g.Id).ToHashSet();
@@ -268,6 +277,7 @@ public class DrawerController
         if (choices.Count == 0) return;
         var item = choices[Random.Shared.Next(choices.Count)];
         _picked = item.Game.Id;
+        _weekGames = [];
         var titles = _knownTags.Where(t => Has(item.Game, t.Id)).Select(t => t.Title).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
         _drawer.ShowPick(item, titles, _shown.Count > 1);
     }
@@ -277,10 +287,12 @@ public class DrawerController
         var today = _clock.GetLocalNow().DateTime.Date;
         var current = PlayWeek.StartOf(today, CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek);
         _week = move == 0 ? current : _week.AddDays(7 * move);
-        var games = GameFilter.ForWeek(_games.List(), _lock.IsOpen);
+        var games = GameFilter.ForWeek(_games.List(), _platforms.List(), _folders.List(), _lock.IsOpen);
         var ids = games.Select(g => g.Id).ToHashSet();
         var sessions = _sessions.List().Where(s => ids.Contains(s.GameId)).ToList();
-        _drawer.ShowWeek(PlayWeek.Of(_week, sessions, games), today, sessions.Any(s => s.StartedAt < _week), _week < current);
+        var week = PlayWeek.Of(_week, sessions, games);
+        _weekGames = [.. week.Games.Select(g => g.Game.Id)];
+        _drawer.ShowWeek(week, today, sessions.Any(s => s.StartedAt < _week), _week < current);
     }
 
     /// <summary>The offer may have been on the screen for a while, so it is checked again.</summary>
@@ -388,6 +400,7 @@ public class DrawerController
         _wantedTags.Clear();
         _isMenuOpen = false;
         _picked = null;
+        _weekGames = [];
         OpenChanged?.Invoke(false);
     }
 }

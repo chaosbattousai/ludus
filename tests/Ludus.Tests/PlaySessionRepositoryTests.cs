@@ -39,12 +39,13 @@ public sealed class PlaySessionRepositoryTests : IDisposable
     public void Extending_adds_the_time_and_does_nothing_to_a_deleted_one()
     {
         var id = _sessions.Add(New(Start));
-        _sessions.Extend(id, Start.AddMinutes(5), 60);
+        _sessions.Extend(id, _game, Start.AddMinutes(5), 60);
         Assert.Equal((Start.AddMinutes(5), 150L), (_sessions.Get(id)!.EndedAt, _sessions.Get(id)!.Seconds));
-        _sessions.Extend(id, Start, 10);
+        _sessions.Extend(id, _game, Start, 10);
+        _sessions.Extend(id, _game + 1, Start, 10);
         Assert.Equal((Start.AddMinutes(5), 160L), (_sessions.Get(id)!.EndedAt, _sessions.Get(id)!.Seconds));
         _sessions.Delete(id);
-        _sessions.Extend(id, Start, 10);
+        _sessions.Extend(id, _game, Start, 10);
         Assert.Empty(_sessions.List());
     }
 

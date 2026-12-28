@@ -15,7 +15,10 @@ public interface IPlaySessionRepository
     long Add(PlaySession session);
     void Update(PlaySession session);
 
-    /// <summary>Adds time to the one in progress, so that what the user corrected meanwhile stays. Nothing happens if it was deleted.</summary>
-    void Extend(long id, DateTime endedAt, long seconds);
+    /// <summary>
+    /// Adds time to the one in progress, so that what the user corrected meanwhile stays. Nothing happens if it was deleted
+    /// or given to another game.
+    /// </summary>
+    void Extend(long id, long gameId, DateTime endedAt, long seconds);
     void Delete(long id);
 }

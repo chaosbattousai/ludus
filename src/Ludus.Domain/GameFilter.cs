@@ -17,12 +17,8 @@ public static class GameFilter
         TagFilter? tags = null)
     {
         var text = query.Trim();
-        var enabledPlatforms = platforms.Where(p => p.IsEnabled).Select(p => p.Id).ToHashSet();
-        var disabledFolders = folders.Where(f => !f.IsEnabled).Select(f => f.Id).ToHashSet();
-        var listed = games
-            .Where(g => g.IsInstalled && !g.IsHidden && g.IsNsfw == showNsfw && !IsMarkPending(g))
-            .Where(g => enabledPlatforms.Contains(g.PlatformId))
-            .Where(g => g.LibraryFolderId is not { } folder || !disabledFolders.Contains(folder))
+        var listed = ForWeek(games, platforms, folders, showNsfw)
+            .Where(g => g.IsInstalled)
             .Where(g => g.IsFavorite || !onlyFavorites)
             .Where(g => tags is null || tags.Matches(g.Id))
             .Where(g => Matches(g.Name, text))
@@ -42,8 +38,17 @@ public static class GameFilter
         games.Where(g => isUnlocked || !MayBeNsfw(g)).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
     /// <summary>The ones whose time may be seen: as in the drawer, and also the ones that are not installed any more.</summary>
-    public static IReadOnlyList<Game> ForWeek(IEnumerable<Game> games, bool showNsfw) =>
-        games.Where(g => !g.IsHidden && g.IsNsfw == showNsfw && !IsMarkPending(g)).ToList();
+    public static IReadOnlyList<Game> ForWeek(
+        IEnumerable<Game> games, IReadOnlyList<Platform> platforms, IReadOnlyList<LibraryFolder> folders, bool showNsfw)
+    {
+        var enabledPlatforms = platforms.Where(p => p.IsEnabled).Select(p => p.Id).ToHashSet();
+        var disabledFolders = folders.Where(f => !f.IsEnabled).Select(f => f.Id).ToHashSet();
+        return games
+            .Where(g => !g.IsHidden && g.IsNsfw == showNsfw && !IsMarkPending(g))
+            .Where(g => enabledPlatforms.Contains(g.PlatformId))
+            .Where(g => g.LibraryFolderId is not { } folder || !disabledFolders.Contains(folder))
+            .ToList();
+    }
 
     internal static bool MayBeNsfw(Game game) => game.IsNsfw || IsMarkPending(game);
 

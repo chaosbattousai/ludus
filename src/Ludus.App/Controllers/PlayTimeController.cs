@@ -61,9 +61,8 @@ public class PlayTimeController(
                 var counted = GameFolders.Running(places, running);
                 var local = systemClock.GetLocalNow().DateTime;
                 foreach (var id in counted) _seenAt[id] = local;
-                // The games of a store that says their time are only in what was observed.
-                var played = counted.Union(observed.Select(g => g.Id)).ToHashSet();
-                Save(_counter.Look(counted, now), _recorder.Look(played, now, local));
+                // Only the games that are certain: the ones that share a program would write the same time several times.
+                Save(_counter.Look(counted, now), _recorder.Look(session, now, local));
                 _hasFailed = false;
             }
             catch (Exception ex)
@@ -142,7 +141,7 @@ public class PlayTimeController(
 
         var id = session.Id;
         if (id == 0) id = sessions.Add(session);
-        else sessions.Extend(id, session.EndedAt, session.Seconds);
+        else sessions.Extend(id, session.GameId, session.EndedAt, session.Seconds);
         _recorder.Saved(session, id);
     }
 }

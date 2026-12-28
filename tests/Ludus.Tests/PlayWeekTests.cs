@@ -33,9 +33,12 @@ public class PlayWeekTests
     [Fact]
     public void Only_what_the_list_may_show_counts()
     {
-        Game[] games = [One, Two with { IsHidden = true }, Make.ManualGame(3, "Secret", nsfw: true), Make.SteamGame(4, "New"), Make.ManualGame(5, "Gone") with { IsInstalled = false }];
-        Assert.Equal([1L, 5], GameFilter.ForWeek(games, showNsfw: false).Select(g => g.Id));
-        Assert.Equal([3L], GameFilter.ForWeek(games, showNsfw: true).Select(g => g.Id));
+        Game[] games = [One, Two with { IsHidden = true }, Make.ManualGame(3, "Secret", nsfw: true), Make.SteamGame(4, "New"), Make.ManualGame(5, "Gone") with { IsInstalled = false },
+            Make.SteamGame(6, "Of a folder that is off", folder: 9) with { IsNsfwDecided = true }, Make.ManualGame(7, "Of a store that is off") with { PlatformId = Make.Ea.Id }];
+        Platform[] platforms = [Make.Steam, Make.None, Make.Ea with { IsEnabled = false }];
+        LibraryFolder[] folders = [Make.Folder(9, @"X:\SteamLibrary", enabled: false)];
+        Assert.Equal([1L, 5], GameFilter.ForWeek(games, platforms, folders, showNsfw: false).Select(g => g.Id));
+        Assert.Equal([3L], GameFilter.ForWeek(games, platforms, folders, showNsfw: true).Select(g => g.Id));
     }
 
     [Theory]

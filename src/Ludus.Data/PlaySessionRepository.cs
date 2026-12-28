@@ -28,9 +28,9 @@ public class PlaySessionRepository(Database database) : IPlaySessionRepository
         "UPDATE play_sessions SET game_id = $gameId, started_at = $startedAt, ended_at = $endedAt, seconds = $seconds WHERE id = $id",
         [("$id", session.Id), .. Parameters(session)]);
 
-    public void Extend(long id, DateTime endedAt, long seconds) => database.Execute(
-        "UPDATE play_sessions SET ended_at = max(ended_at, $endedAt), seconds = seconds + $seconds WHERE id = $id",
-        ("$id", id), ("$endedAt", Database.ToText(endedAt)), ("$seconds", seconds));
+    public void Extend(long id, long gameId, DateTime endedAt, long seconds) => database.Execute(
+        "UPDATE play_sessions SET ended_at = max(ended_at, $endedAt), seconds = seconds + $seconds WHERE id = $id AND game_id = $gameId",
+        ("$id", id), ("$gameId", gameId), ("$endedAt", Database.ToText(endedAt)), ("$seconds", seconds));
 
     public void Delete(long id) => database.Execute("DELETE FROM play_sessions WHERE id = $id", ("$id", id));
 

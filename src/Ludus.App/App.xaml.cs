@@ -212,7 +212,7 @@ public partial class App : Application
             meterSettings.Changed += controller.ApplySettings;
             general.Changed += controller.ApplySettings;
             general.Changed += nowPlaying.ApplySettings;
-            general.Changed += () => _ = updates.Check();
+            general.Changed += () => _ = updates.ApplySettings();
             var gameSettings = new GamesController(games, platforms, covers, links, () => nsfwLock.IsOpen, sync, _log.Write);
             gameSettings.Changed += nowPlaying.RefreshLibrary;
             gameSettings.Changed += bar.RefreshCustomCover;

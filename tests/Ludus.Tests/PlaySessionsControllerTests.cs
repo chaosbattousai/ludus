@@ -43,10 +43,40 @@ public class PlaySessionsControllerTests
     [Fact]
     public void Changing_the_length_changes_the_hours_by_the_difference_and_the_same_minutes_keep_the_seconds()
     {
-        Assert.Null(_controller.Save(new SessionDraft(1, 1, Start.Date, "20:00", 2)));
+        Assert.Null(_controller.Save(new SessionDraft(1, 1, Start.Date, "20:00", 2, 2)));
         Assert.Equal((130L, 1000L), (_sessions.Get(1)!.Seconds, Hours(1)));
-        Assert.Null(_controller.Save(new SessionDraft(1, 1, Start.Date, "20:00", 1)));
+        Assert.Null(_controller.Save(new SessionDraft(1, 1, Start.Date, "20:00", 1, 2)));
         Assert.Equal((60L, 930L), (_sessions.Get(1)!.Seconds, Hours(1)));
+    }
+
+    [Fact]
+    public void Time_played_while_the_form_was_open_is_not_lost()
+    {
+        _sessions.Extend(1, 1, Start.AddSeconds(2530), 2400);
+        Assert.Null(_controller.Save(new SessionDraft(1, 1, Start.Date, "19:00", 2, 2)));
+        Assert.Equal((2530L, Start.AddHours(-1).AddSeconds(2530), 1000L), (_sessions.Get(1)!.Seconds, _sessions.Get(1)!.EndedAt, Hours(1)));
+    }
+
+    [Fact]
+    public void The_last_session_goes_back_when_the_latest_is_moved_or_deleted()
+    {
+        _games.Modify(1, g => g with { LastPlayed = Start.AddSeconds(130) });
+        _controller.Save(new SessionDraft(null, 1, Start.Date, "22:00", 60));
+        _controller.Delete(3);
+        Assert.Equal(Start.AddSeconds(130), _games.Get(1)!.LastPlayed);
+        _controller.Save(new SessionDraft(1, 1, Start.Date, "10:00", 2, 2));
+        Assert.Equal(Start.Date.AddHours(10).AddSeconds(130), _games.Get(1)!.LastPlayed);
+        // Without another one, what was known is better than nothing.
+        _controller.Delete(1);
+        Assert.Equal(Start.Date.AddHours(10).AddSeconds(130), _games.Get(1)!.LastPlayed);
+    }
+
+    [Fact]
+    public void Deleting_an_older_one_leaves_the_last_session()
+    {
+        _games.Modify(1, g => g with { LastPlayed = Start.AddDays(1) });
+        _controller.Delete(1);
+        Assert.Equal(Start.AddDays(1), _games.Get(1)!.LastPlayed);
     }
 
     [Fact]
@@ -94,6 +124,13 @@ public class PlaySessionsControllerTests
         Assert.Equal("5", tab.MinutesBox.Text);
         tab.EditButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         Assert.Equal(300, _sessions.Get(1)!.Seconds);
+
+        tab.Rows.SelectedIndex = 0;
+        _sessions.Extend(1, 1, Start.AddMinutes(45), 2400);
+        tab.Reload();
+        tab.TimeBox.Text = "19:00";
+        tab.EditButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        Assert.Equal((2700L, Start.AddHours(-1)), (_sessions.Get(1)!.Seconds, _sessions.Get(1)!.StartedAt));
 
         _games.Modify(1, g => g with { IsNsfw = true });
         tab.Reload();

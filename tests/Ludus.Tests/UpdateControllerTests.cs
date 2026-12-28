@@ -70,6 +70,21 @@ public class UpdateControllerTests
     }
 
     [Fact]
+    public async Task Saving_other_settings_asks_nothing()
+    {
+        var updates = New();
+        await updates.Check();
+        await updates.ApplySettings();
+        Assert.Equal(1, _releases.Asked);
+        _settings.Save(_settings.Get() with { CheckUpdates = false });
+        await updates.ApplySettings();
+        Assert.Equal((null, 1), (_view.Shown, _releases.Asked));
+        _settings.Save(_settings.Get() with { CheckUpdates = true });
+        await updates.ApplySettings();
+        Assert.Equal(("0.2.0", 2), (_view.Shown, _releases.Asked));
+    }
+
+    [Fact]
     public async Task Turned_off_it_asks_nothing_and_takes_the_notice_off()
     {
         var updates = New();

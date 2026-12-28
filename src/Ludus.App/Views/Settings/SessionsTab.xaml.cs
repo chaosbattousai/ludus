@@ -10,6 +10,7 @@ public partial class SessionsTab : UserControl, ILibraryTab
 {
     private readonly PlaySessionsController _sessions;
     private bool _isReloading;
+    private int? _wasMinutes;
 
     public SessionsTab(PlaySessionsController sessions)
     {
@@ -39,7 +40,8 @@ public partial class SessionsTab : UserControl, ILibraryTab
         GameBox.SelectedValue = session?.GameId;
         DayBox.SelectedDate = session?.StartedAt.Date;
         TimeBox.Text = session?.StartedAt.ToString("t", CultureInfo.CurrentCulture) ?? "";
-        MinutesBox.Text = (session?.Seconds / 60)?.ToString() ?? "";
+        _wasMinutes = (int?)(session?.Seconds / 60);
+        MinutesBox.Text = _wasMinutes?.ToString() ?? "";
         EnableButtons();
     }
 
@@ -66,7 +68,8 @@ public partial class SessionsTab : UserControl, ILibraryTab
 
     private void Save(long? id)
     {
-        var error = _sessions.Save(new SessionDraft(id, GameBox.SelectedValue as long?, DayBox.SelectedDate, TimeBox.Text, GeneralTab.Number(MinutesBox)));
+        var error = _sessions.Save(new SessionDraft(
+            id, GameBox.SelectedValue as long?, DayBox.SelectedDate, TimeBox.Text, GeneralTab.Number(MinutesBox), _wasMinutes));
         Ask.Tell(this, error);
         if (error is not null) return;
         Rows.SelectedItem = null;
