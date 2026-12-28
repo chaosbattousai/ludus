@@ -20,6 +20,8 @@ public class PlayTimeController(
     // The looks come from a thread and the end from another.
     private readonly Lock _gate = new();
     private readonly PlayCounter _counter = new();
+    // The time may be saved long after the game ended.
+    private readonly Dictionary<long, DateTime> _seenAt = [];
     private bool _isStopped;
     private bool _hasFailed;
 
@@ -52,7 +54,9 @@ public class PlayTimeController(
                     !known.Any(f => f.Id == g.LibraryFolderId && !f.IsEnabled)).ToList();
 
                 var places = installed.SelectMany(g => GameFolders.Of(g, known, stores).Select(folder => (g, folder))).ToList();
-                Save(_counter.Look(GameFolders.Running(places, running), now));
+                var counted = GameFolders.Running(places, running);
+                foreach (var id in counted) _seenAt[id] = systemClock.GetLocalNow().DateTime;
+                Save(_counter.Look(counted, now));
                 _hasFailed = false;
             }
             catch (Exception ex)
@@ -87,15 +91,15 @@ public class PlayTimeController(
     private void Save(IReadOnlyDictionary<long, long> seconds)
     {
         List<Exception> failures = [];
-        var now = systemClock.GetLocalNow().DateTime;
         foreach (var (id, more) in seconds)
         {
             try
             {
+                var seen = _seenAt[id];
                 games.Modify(id, g => g with
                 {
                     PlaySeconds = g.PlaySeconds + more,
-                    LastPlayed = g.LastPlayed > now ? g.LastPlayed : now
+                    LastPlayed = g.LastPlayed > seen ? g.LastPlayed : seen
                 });
             }
             catch (Exception ex)

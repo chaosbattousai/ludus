@@ -87,6 +87,27 @@ public class PlayTimeControllerTests
     }
 
     [Fact]
+    public void A_session_that_ended_before_the_computer_slept_keeps_its_time()
+    {
+        Look(3, Program);
+        _systemClock.Advance(TimeSpan.FromHours(9));
+        Look(1);
+        Assert.Equal((new DateTime(2026, 12, 28, 9, 30, 0), 130L), (_games.Get(1)!.LastPlayed, Seconds()));
+    }
+
+    [Fact]
+    public void A_session_saved_later_keeps_its_time()
+    {
+        _games.Failure = _ => new InvalidOperationException();
+        Look(3, Program);
+        Look(1);
+        _systemClock.Advance(TimeSpan.FromHours(9));
+        _games.Failure = null;
+        Look(1);
+        Assert.Equal((new DateTime(2026, 12, 28, 9, 30, 0), 130L), (_games.Get(1)!.LastPlayed, Seconds()));
+    }
+
+    [Fact]
     public void A_later_session_is_not_replaced()
     {
         var later = new DateTime(2026, 12, 29);
