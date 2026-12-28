@@ -69,7 +69,7 @@ Windows may warn that it does not know the program, because it is not signed. Ch
 | Change the tags of a game | Right-click its cover: **Tags**. What you change is kept, whatever Steam says |
 | Change the tags there are | **Settings**, **Tags**: their names and the tags of Steam that feed each one |
 | Change the order | The button next to the search: **Last session**, **Name** or **Hours played** |
-| See the hours of a game | Rest the mouse on its cover, or look in **Settings**, **Games** |
+| See the hours and the last session of a game | Look at the corner of its cover |
 | Not know what to play | The die next to the search: a random game among the ones being shown |
 | Hide, mark as NSFW or edit a game | Right-click its cover: **Hide**, **Mark as NSFW**, **Edit** |
 | Open the settings, see the version or exit | Right-click the bar: **Settings**, **About**, **Exit** |

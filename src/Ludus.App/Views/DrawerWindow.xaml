@@ -140,9 +140,14 @@
                 <TextBlock Text="&#xE735;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="#FFD45C" FontSize="15"
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
+              <Border x:Name="Stats" CornerRadius="6" Background="#CC181818" Margin="8" Padding="8,4"
+                      HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                <TextBlock Text="{Binding Stats}" Foreground="White" FontSize="12" TextTrimming="CharacterEllipsis"/>
+              </Border>
               <Border x:Name="Ring" CornerRadius="8" BorderThickness="3" BorderBrush="Transparent"/>
             </Grid>
             <ControlTemplate.Triggers>
+              <DataTrigger Binding="{Binding Stats}" Value=""><Setter TargetName="Stats" Property="Visibility" Value="Collapsed"/></DataTrigger>
               <DataTrigger Binding="{Binding IsFavorite}" Value="True"><Setter TargetName="Star" Property="Visibility" Value="Visible"/></DataTrigger>
               <DataTrigger Binding="{Binding PlatformCode}" Value="steam">
                 <Setter TargetName="Glyph" Property="Visibility" Value="Collapsed"/>
@@ -284,7 +289,7 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <Button Style="{StaticResource GameTile}" Height="{Binding Height}" Click="OnGame"
-                    AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Tip}">
+                    AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Stats}" ToolTip="{Binding Name}">
               <Button.ContextMenu>
                 <ContextMenu Opened="OnTileMenuOpened" Closed="OnTileMenuClosed">
                   <MenuItem Header="{Binding FavoriteText}" Click="OnFavorite"/>

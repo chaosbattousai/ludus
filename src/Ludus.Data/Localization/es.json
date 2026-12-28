@@ -149,6 +149,12 @@
   "tags.stealth": "Sigilo",
   "tags.strategy": "Estrategia",
   "tags.survival": "Supervivencia",
+  "time.day_month": "{0} {1}",
+  "time.days_ago": "hace {0} días",
   "time.hours": "{0} h",
-  "time.minutes": "{0} min"
+  "time.minutes": "{0} min",
+  "time.month_year": "{0} {1}",
+  "time.short_months": "ene feb mar abr may jun jul ago sep oct nov dic",
+  "time.today": "hoy",
+  "time.yesterday": "ayer"
 }

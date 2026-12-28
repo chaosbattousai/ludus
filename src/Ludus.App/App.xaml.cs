@@ -139,7 +139,7 @@ public partial class App : Application
             new CoverService(games, platforms, store, covers, settings, TimeProvider.System),
             new TagService(games, platforms, tags, store, new SteamTagClient(store), TimeProvider.System));
         var playClock = new AwakeClock();
-        var playTime = new PlayTimeController(games, folders, platforms, new RunningPrograms(), playClock, _log.Write, excluded);
+        var playTime = new PlayTimeController(games, folders, platforms, new RunningPrograms(), playClock, _log.Write, excluded, TimeProvider.System);
         var nowPlaying = new NowPlayingController(bar, settings, games, covers.PathOf, playClock, _log.Write);
         void OnGamesObserved(IReadOnlyList<Game> running, DateTimeOffset now) =>
             Dispatcher.BeginInvoke(() => nowPlaying.Observe(running, now));

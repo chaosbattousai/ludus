@@ -6,7 +6,7 @@ using Ludus.Domain;
 namespace Ludus.App.Views;
 
 /// <summary>What the drawer draws for one game; the cover arrives later.</summary>
-public sealed class GameTile(DrawerItem item, double height) : INotifyPropertyChanged
+public sealed class GameTile(DrawerItem item, double height, DateTime today) : INotifyPropertyChanged
 {
     private ImageSource? _cover;
 
@@ -14,7 +14,11 @@ public sealed class GameTile(DrawerItem item, double height) : INotifyPropertyCh
 
     public Game Game => item.Game;
     public string Name => item.Game.Name;
-    public string Tip => PlayTime.Text(item.Game.PlaySeconds) is { Length: > 0 } time ? $"{Name}{Environment.NewLine}{time}" : Name;
+
+    /// <summary>The hours and the last session, or the one that is known.</summary>
+    public string Stats { get; } = string.Join(" · ",
+        new[] { PlayTime.Text(item.Game.PlaySeconds), LastSession.Text(item.Game.LastPlayed, today) }.Where(t => t.Length > 0));
+
     public string PlatformCode => item.PlatformCode;
     public string? CoverPath => item.CoverPath;
     public string MarkText => item.Game.IsNsfw ? Texts.Get("drawer.unmark_nsfw") : Texts.Get("drawer.mark_nsfw");

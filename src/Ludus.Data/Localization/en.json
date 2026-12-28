@@ -149,6 +149,12 @@
   "tags.stealth": "Stealth",
   "tags.strategy": "Strategy",
   "tags.survival": "Survival",
+  "time.day_month": "{1} {0}",
+  "time.days_ago": "{0} days ago",
   "time.hours": "{0} h",
-  "time.minutes": "{0} min"
+  "time.minutes": "{0} min",
+  "time.month_year": "{0} {1}",
+  "time.short_months": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec",
+  "time.today": "today",
+  "time.yesterday": "yesterday"
 }

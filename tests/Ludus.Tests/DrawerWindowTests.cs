@@ -122,10 +122,16 @@ public class DrawerWindowTests
     });
 
     [Fact]
-    public void The_tip_of_a_cover_has_the_hours_below_the_name()
+    public void A_cover_says_the_hours_and_the_last_session_that_are_known()
     {
-        Assert.Equal("Alpha", new GameTile(Item, 100).Tip);
-        Assert.Equal($"Alpha{Environment.NewLine}45 min", new GameTile(Item with { Game = Item.Game with { PlaySeconds = 2700 } }, 100).Tip);
+        var today = new DateTime(2026, 12, 27);
+        string Stats(long seconds, DateTime? last) =>
+            new GameTile(Item with { Game = Item.Game with { PlaySeconds = seconds, LastPlayed = last } }, 100, today).Stats;
+
+        Assert.Equal("", Stats(0, null));
+        Assert.Equal("45 min", Stats(2700, null));
+        Assert.Equal("ayer", Stats(0, today.AddHours(-1)));
+        Assert.Equal("2 h · ayer", Stats(7200, today.AddHours(-1)));
     }
 
     [Theory]

@@ -123,7 +123,8 @@ public partial class DrawerWindow : Window, IDrawerView
     {
         _total = total;
         Fit();
-        var tiles = games.Select(g => new GameTile(g, _tileHeight)).ToList();
+        var today = DateTime.Today;
+        var tiles = games.Select(g => new GameTile(g, _tileHeight, today)).ToList();
         foreach (var tile in tiles.Where(t => t.CoverPath is not null))
         {
             if (_covers.TryGetValue(tile.CoverPath!, out var cover)) tile.Cover = cover;

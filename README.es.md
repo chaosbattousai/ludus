@@ -69,7 +69,7 @@ Windows puede avisar que no conoce el programa, porque no está firmado. Elige *
 | Cambiar las etiquetas de un juego | Clic derecho en su portada: **Etiquetas**. Lo que cambies se conserva, diga lo que diga Steam |
 | Cambiar las etiquetas que hay | **Ajustes**, **Etiquetas**: sus nombres y las etiquetas de Steam que alimentan cada una |
 | Cambiar el orden | El botón junto al buscador: **Última sesión**, **Nombre** u **Horas jugadas** |
-| Ver las horas de un juego | Deja el ratón sobre su portada, o mira en **Ajustes**, **Juegos** |
+| Ver las horas y la última sesión de un juego | Mira la esquina de su portada |
 | No saber qué jugar | El dado junto al buscador: un juego al azar entre los que se ven |
 | Ocultar, marcar como NSFW o editar un juego | Clic derecho en su portada: **Ocultar**, **Marcar NSFW**, **Editar** |
 | Abrir los ajustes, ver la versión o salir | Clic derecho en la barra: **Ajustes**, **Acerca de**, **Cerrar** |

@@ -20,13 +20,15 @@ public class PlayTimeControllerTests
     }
 
     private readonly FakeClock _clock = new(new DateTime(2026, 12, 27, 20, 0, 0));
+    // Apart from the other one, which stops while the computer sleeps.
+    private readonly FakeClock _systemClock = new(new DateTime(2026, 12, 28, 9, 30, 0));
     private readonly FakePrograms _programs = new();
     private readonly FakeGames _games = new(Make.ManualGame(1, "Mine") with { PlaySeconds = 100 }, Make.SteamGame(2, "Of Steam"));
     private readonly List<Exception> _errors = [];
     private readonly PlayTimeController _controller;
 
     public PlayTimeControllerTests() => _controller = new PlayTimeController(
-        _games, new FakeFolders(_games, Make.Folder(1, @"J:\SteamLibrary")), new FakePlatforms(Make.Steam, Make.None), _programs, _clock, _errors.Add, new FakeExclusions("setup"));
+        _games, new FakeFolders(_games, Make.Folder(1, @"J:\SteamLibrary")), new FakePlatforms(Make.Steam, Make.None), _programs, _clock, _errors.Add, new FakeExclusions("setup"), _systemClock);
 
     private void Look(int times, params string[] running)
     {
@@ -47,7 +49,7 @@ public class PlayTimeControllerTests
         const string target = @"J:\SteamLibrary\steamapps\common\Mine\game.exe";
         _games.Add(Make.ManualGame(0, "Shortcut") with { LaunchTarget = target });
         var controller = new PlayTimeController(_games, new FakeFolders(_games, Make.Folder(1, @"J:\SteamLibrary", enabled: false)),
-            new FakePlatforms(Make.Steam, Make.None), _programs, _clock, _errors.Add, new FakeExclusions());
+            new FakePlatforms(Make.Steam, Make.None), _programs, _clock, _errors.Add, new FakeExclusions(), _systemClock);
         IReadOnlyList<Game>? observed = null;
         controller.GamesObserved += (games, _) => observed = games;
         _programs.Running = [target];
@@ -73,6 +75,25 @@ public class PlayTimeControllerTests
         Look(1);
         Assert.Equal(130, Seconds());
         Assert.Empty(_errors);
+    }
+
+    [Fact]
+    public void Counting_also_records_the_last_session_with_the_clock_of_the_system()
+    {
+        Look(3, Program);
+        Look(1);
+        Assert.Equal(new DateTime(2026, 12, 28, 9, 30, 0), _games.Get(1)!.LastPlayed);
+        Assert.Null(_games.Get(2)!.LastPlayed);
+    }
+
+    [Fact]
+    public void A_later_session_is_not_replaced()
+    {
+        var later = new DateTime(2026, 12, 29);
+        _games.Modify(1, g => g with { LastPlayed = later });
+        Look(3, Program);
+        Look(1);
+        Assert.Equal((later, 130L), (_games.Get(1)!.LastPlayed, Seconds()));
     }
 
     [Fact]

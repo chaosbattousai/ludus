@@ -8,10 +8,12 @@ public interface IRunningPrograms
     IReadOnlyList<string> List();
 }
 
-/// <summary>Counts the time of the games whose store does not say it, whoever started them.</summary>
+/// <summary>Counts the time of the games whose store does not say it, whoever started them, and records their last session.</summary>
+/// <param name="clock">For the time played: it may stop while the computer sleeps.</param>
+/// <param name="systemClock">For the date of the last session.</param>
 public class PlayTimeController(
     IGameRepository games, ILibraryFolderRepository folders, IPlatformRepository platforms, IRunningPrograms programs, TimeProvider clock,
-    Action<Exception> logError, IExcludedProgramRepository exclusions)
+    Action<Exception> logError, IExcludedProgramRepository exclusions, TimeProvider systemClock)
 {
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(15);
 
@@ -85,11 +87,16 @@ public class PlayTimeController(
     private void Save(IReadOnlyDictionary<long, long> seconds)
     {
         List<Exception> failures = [];
+        var now = systemClock.GetLocalNow().DateTime;
         foreach (var (id, more) in seconds)
         {
             try
             {
-                games.Modify(id, g => g with { PlaySeconds = g.PlaySeconds + more });
+                games.Modify(id, g => g with
+                {
+                    PlaySeconds = g.PlaySeconds + more,
+                    LastPlayed = g.LastPlayed > now ? g.LastPlayed : now
+                });
             }
             catch (Exception ex)
             {
